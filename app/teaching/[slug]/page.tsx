@@ -6,7 +6,7 @@ import { CURRICULUM } from "@/lib/curriculum";
 type ArticlePageProps = {
   params: Promise<{ slug: string }>;
 };
-export function getSubjectFromCategory(category?: string) {
+function getSubjectFromCategory(category?: string) {
   if (!category) return undefined;
 
   return Object.values(CURRICULUM).find((c) =>
@@ -15,11 +15,11 @@ export function getSubjectFromCategory(category?: string) {
     )
   );
 } 
-export function generateStaticParams() {
+function generateStaticParams() {
   return getArticles().map((article) => ({ slug: article.slug }));
 }
 
-export async function generateMetadata({ params }: ArticlePageProps) {
+async function generateMetadata({ params }: ArticlePageProps) {
   const { slug } = await params;
   const article = getArticleBySlug(slug);
 
@@ -30,12 +30,14 @@ export async function generateMetadata({ params }: ArticlePageProps) {
 
 export default async function ArticlePage({ params }: ArticlePageProps) {
   const { slug } = await params;
+
   const article = getArticleBySlug(slug);
-  const subject = getSubjectFromCategory(article.category);
 
   if (!article) {
     notFound();
   }
+
+  const subject = getSubjectFromCategory(article.category);
 
   return (
     <article className="px-5 py-20 md:px-8">

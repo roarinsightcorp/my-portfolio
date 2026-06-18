@@ -64,7 +64,9 @@ import {
 import { useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-export const SUBJECTS = {
+//import { SUBJECTS, ICON_MAP } from "@/lib/contact-subjects";
+type SubjectKey = keyof typeof SUBJECTS;
+const SUBJECTS = {
   software_development: {
     label: "Software Development",
     value: "Software Development",
@@ -206,20 +208,21 @@ const ICON_MAP = {
   other: HelpCircle,
 };
 
-export const contactTypes = Object.entries(SUBJECTS).map(
-  ([key, subject]) => {
-    const Icon = ICON_MAP[key] ?? HelpCircle;
+const contactTypes = (Object.entries(SUBJECTS) as [
+  SubjectKey,
+  (typeof SUBJECTS)[SubjectKey]
+][]).map(([key, subject]) => {
+  const Icon = ICON_MAP[key] ?? HelpCircle;
 
-    return {
-      title: subject.label,
-      text: subject.description, // 🔥 this is your upgrade
-      useCases: subject.useCases,
-      icon: Icon,
-      value: subject.value,
-      key,
-    };
-  }
-);
+  return {
+    title: subject.label,
+    text: subject.description,
+    useCases: subject.useCases,
+    icon: Icon,
+    value: subject.value,
+    key,
+  };
+});
 
 export default function ContactPage() {
   const [form, setForm] = useState({
