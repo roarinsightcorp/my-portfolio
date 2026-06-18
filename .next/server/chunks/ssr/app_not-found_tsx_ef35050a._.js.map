@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 4, "column": 0}, "map": {"version":3,"sources":["file:///C:/Users/RoarInsight/Documents/My%20Profile%20Site/app/not-found.tsx"],"sourcesContent":["import Link from \"next/link\";\n\nexport default function NotFound() {\n  return (\n    <section className=\"px-5 py-24 md:px-8\">\n      <div className=\"mx-auto max-w-3xl text-center\">\n        <p className=\"font-display text-sm font-bold uppercase tracking-[0.22em] text-cyan\">404</p>\n        <h1 className=\"mt-4 text-4xl font-black text-white md:text-5xl\">Page not found</h1>\n        <p className=\"mt-4 text-steel\">\n          The page you are looking for is not part of the RoarInsight Phase 1 structure yet.\n        </p>\n        <Link\n          className=\"mt-8 inline-flex rounded-md bg-cyan px-5 py-3 text-sm font-semibold text-ink transition hover:bg-mist\"\n          href=\"/\"\n        >\n          Back to Home\n        </Link>\n      </div>\n    </section>\n  );\n}\n"],"names":[],"mappings":";;;;;AAAA;;;AAEe,SAAS;IACtB,qBACE,8OAAC;QAAQ,WAAU;kBACjB,cAAA,8OAAC;YAAI,WAAU;;8BACb,8OAAC;oBAAE,WAAU;8BAAuE;;;;;;8BACpF,8OAAC;oBAAG,WAAU;8BAAkD;;;;;;8BAChE,8OAAC;oBAAE,WAAU;8BAAkB;;;;;;8BAG/B,8OAAC,uKAAI;oBACH,WAAU;oBACV,MAAK;8BACN;;;;;;;;;;;;;;;;;AAMT","debugId":null}}]
+}

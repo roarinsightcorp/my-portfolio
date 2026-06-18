@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #0a192f;
+  --foreground: #e6f1ff;
+  --font-main: "Montserrat";
+  --font-display: "Orbitron";
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background:
+    linear-gradient(180deg, rgba(0, 174, 239, 0.08), transparent 28rem),
+    var(--background);
+  color: var(--foreground);
+  font-family: var(--font-main), system-ui, sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: rgba(0, 174, 239, 0.3);
+  color: white;
+}
+
+.surface {
+  border: 1px solid rgba(142, 167, 194, 0.18);
+  background: rgba(16, 36, 63, 0.74);
+  box-shadow: 0 20px 60px rgba(2, 9, 20, 0.22);
+}
+
+.text-balance {
+  text-wrap: balance;
+}
