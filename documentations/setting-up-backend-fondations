@@ -1,0 +1,679 @@
+This is exactly the point where implementation begins. From now on, every technical decision should support the architecture we've already designed.
+
+I recommend treating this phase as the **Platform Foundation**. Don't think of it as "setting up NestJS"; think of it as building the infrastructure that every future module will rely on.
+
+---
+
+# Phase 2 — Backend Foundation
+
+## Objective
+
+The goal of this phase is to establish a production-ready backend foundation that provides authentication, authorization, database connectivity, validation, logging, configuration management, and a modular project structure.
+
+No business features (Products, Articles, Courses, Orders, etc.) will be implemented during this phase. Instead, the focus is on creating the infrastructure upon which all future domains will be built.
+
+---
+
+# Technology Stack
+
+| Layer             | Technology                          | Purpose                          |
+| ----------------- | ----------------------------------- | -------------------------------- |
+| Runtime           | Node.js (LTS)                       | JavaScript runtime               |
+| Framework         | NestJS                              | Modular backend framework        |
+| Language          | TypeScript                          | Strongly typed development       |
+| Database          | PostgreSQL                          | Primary relational database      |
+| ORM               | Prisma                              | Database modeling and migrations |
+| Authentication    | JWT                                 | Stateless authentication         |
+| Password Hashing  | Argon2                              | Secure password hashing          |
+| Authorization     | RBAC                                | Role-Based Access Control        |
+| Validation        | class-validator + class-transformer | Request validation               |
+| Configuration     | @nestjs/config                      | Environment management           |
+| Logging           | Winston / Pino                      | Structured application logging   |
+| API Documentation | Swagger                             | Interactive API documentation    |
+| Testing           | Jest                                | Unit and integration testing     |
+| Package Manager   | pnpm (recommended)                  | Faster dependency management     |
+
+---
+
+# Project Structure
+
+The backend follows a modular architecture where each domain is isolated into its own feature module.
+
+```text
+backend/
+│
+├── prisma/
+│   ├── schema.prisma
+│   ├── migrations/
+│   └── seed.ts
+│
+├── src/
+│
+├── common/
+│   ├── decorators/
+│   ├── dto/
+│   ├── enums/
+│   ├── exceptions/
+│   ├── filters/
+│   ├── guards/
+│   ├── interceptors/
+│   ├── interfaces/
+│   ├── pipes/
+│   ├── utils/
+│   └── constants/
+│
+├── config/
+│   ├── database.config.ts
+│   ├── jwt.config.ts
+│   ├── app.config.ts
+│   └── validation.ts
+│
+├── database/
+│   ├── prisma.service.ts
+│   ├── prisma.module.ts
+│   └── seed/
+│
+├── modules/
+│
+│   ├── identity/
+│   │
+│   ├── product/
+│   ├── commerce/
+│   ├── content/
+│   ├── learning/
+│   ├── media/
+│   ├── community/
+│   ├── notification/
+│   ├── analytics/
+│   └── administration/
+│
+├── app.module.ts
+├── main.ts
+│
+├── test/
+│
+├── .env
+├── .env.example
+├── package.json
+└── README.md
+```
+
+---
+
+# Backend Foundation Modules
+
+Before implementing any business logic, the following foundational modules must be completed.
+
+```text
+Foundation
+│
+├── Configuration Module
+├── Database Module
+├── Authentication Module
+├── Authorization Module
+├── Validation Module
+├── Logging Module
+├── Exception Handling
+├── Global Response Formatting
+├── API Documentation
+└── Health Monitoring
+```
+
+---
+
+# 1. Configuration Module
+
+## Purpose
+
+Centralizes application configuration using environment variables.
+
+Responsibilities:
+
+* Load environment variables
+* Validate configuration
+* Expose configuration services
+* Separate development, staging, and production settings
+
+Configuration includes:
+
+```text
+Application
+
+Database
+
+JWT
+
+Mail
+
+Storage
+
+Redis
+
+Payment Providers
+
+Logging
+
+Rate Limiting
+
+External APIs
+```
+
+---
+
+# 2. Database Module
+
+## Technology
+
+PostgreSQL
+
+ORM
+
+Prisma
+
+Responsibilities
+
+* Database connection
+* Migrations
+* Seeding
+* Transactions
+* Repository access
+* Query optimization
+
+Files
+
+```text
+database/
+
+prisma.module.ts
+
+prisma.service.ts
+```
+
+Prisma directory
+
+```text
+prisma/
+
+schema.prisma
+
+migrations/
+
+seed.ts
+```
+
+---
+
+# 3. Authentication Module
+
+Responsible for verifying user identity.
+
+Features
+
+```text
+User Registration
+
+Login
+
+Logout
+
+Refresh Token
+
+Password Reset
+
+Email Verification
+
+Refresh Token Rotation
+
+Change Password
+```
+
+Authentication Flow
+
+```text
+User
+
+↓
+
+Login
+
+↓
+
+Validate Credentials
+
+↓
+
+Generate Access Token
+
+↓
+
+Generate Refresh Token
+
+↓
+
+Store Session
+
+↓
+
+Return Tokens
+```
+
+---
+
+# JWT Strategy
+
+Two tokens are used.
+
+## Access Token
+
+Short-lived.
+
+Used for API authorization.
+
+Example
+
+```
+15 minutes
+```
+
+---
+
+## Refresh Token
+
+Long-lived.
+
+Used to generate new access tokens.
+
+Example
+
+```
+30 days
+```
+
+Refresh tokens are hashed before storage.
+
+---
+
+# Session Storage
+
+Every login creates a session.
+
+```text
+Session
+
+User
+
+IP Address
+
+Browser
+
+Operating System
+
+Refresh Token
+
+Expires
+
+Revoked
+
+Created At
+```
+
+Benefits
+
+* Logout everywhere
+* Device history
+* Security auditing
+* Suspicious login detection
+
+---
+
+# 4. Authorization Module (RBAC)
+
+Authorization determines what authenticated users are allowed to do.
+
+Architecture
+
+```text
+User
+
+↓
+
+Role
+
+↓
+
+RolePermission
+
+↓
+
+Permission
+```
+
+Example
+
+```text
+Administrator
+
+create_product
+
+delete_product
+
+manage_users
+
+manage_orders
+```
+
+Instead of
+
+```typescript
+if(user.role==="admin")
+```
+
+the application checks permissions.
+
+Example
+
+```text
+User
+
+↓
+
+Role
+
+↓
+
+Permission
+
+↓
+
+Allowed?
+```
+
+---
+
+# Guards
+
+The authorization layer will use NestJS Guards.
+
+Examples
+
+```text
+JwtAuthGuard
+
+RolesGuard
+
+PermissionsGuard
+```
+
+Responsibilities
+
+* Validate JWT
+* Validate role
+* Validate permissions
+
+---
+
+# 5. Validation Layer
+
+Every incoming request must be validated before reaching the business logic.
+
+Technology
+
+```
+class-validator
+
+class-transformer
+```
+
+Global ValidationPipe
+
+Responsibilities
+
+* DTO validation
+* Type conversion
+* Reject unknown fields
+* Sanitize payloads
+
+Benefits
+
+* Prevent invalid data
+* Improve security
+* Consistent API contracts
+
+---
+
+# 6. Logging Module
+
+Every production backend requires structured logging.
+
+The logger should capture:
+
+```text
+Application Startup
+
+Requests
+
+Responses
+
+Authentication
+
+Authorization Failures
+
+Database Errors
+
+Unhandled Exceptions
+
+Audit Events
+```
+
+Log Levels
+
+```text
+INFO
+
+WARN
+
+ERROR
+
+DEBUG
+
+VERBOSE
+```
+
+Recommended
+
+```
+Pino
+```
+
+or
+
+```
+Winston
+```
+
+---
+
+# 7. Exception Handling
+
+Centralize all application errors.
+
+Global Exception Filter
+
+Responsibilities
+
+```text
+Validation Errors
+
+Database Errors
+
+Authentication Errors
+
+Authorization Errors
+
+Unexpected Exceptions
+```
+
+Standard Response
+
+```json
+{
+  "success": false,
+  "statusCode": 404,
+  "message": "Product not found",
+  "timestamp": "...",
+  "path": "/api/v1/products/3"
+}
+```
+
+---
+
+# 8. Global API Response Format
+
+Every successful response should follow a consistent structure.
+
+Example
+
+```json
+{
+  "success": true,
+  "message": "User created successfully",
+  "data": {},
+  "meta": {}
+}
+```
+
+Benefits
+
+* Predictable API responses
+* Easier frontend integration
+* Simpler SDK generation
+
+---
+
+# 9. API Documentation
+
+Swagger should be enabled from the beginning.
+
+Document
+
+```text
+Authentication
+
+Endpoints
+
+Schemas
+
+Examples
+
+Response Models
+
+Security Requirements
+```
+
+Benefits
+
+* Faster frontend development
+* Easier testing
+* Public API documentation
+
+---
+
+# 10. Health Monitoring
+
+Expose application health endpoints.
+
+Example
+
+```text
+GET /health
+
+Database
+
+Memory
+
+Uptime
+
+Application Version
+```
+
+Future extensions
+
+```text
+Redis
+
+Storage
+
+Queue
+
+Mail Server
+
+External Services
+```
+
+---
+
+# Security Standards
+
+The backend should follow secure-by-default practices.
+
+```text
+HTTPS Only (Production)
+
+Helmet
+
+CORS
+
+Rate Limiting
+
+Password Hashing (Argon2)
+
+Refresh Token Rotation
+
+JWT Expiration
+
+Input Validation
+
+Parameterized Queries (Prisma)
+
+Environment Variables
+
+Secure HTTP Headers
+```
+
+---
+
+# Initial Module Implementation Order
+
+To minimize dependencies and keep development incremental, the implementation order should be:
+
+| Order | Module                            | Reason                                                 |
+| ----- | --------------------------------- | ------------------------------------------------------ |
+| 1     | Project Initialization            | Establish NestJS workspace and tooling                 |
+| 2     | Configuration Module              | Load and validate environment variables                |
+| 3     | Database Module                   | Connect PostgreSQL and Prisma                          |
+| 4     | Prisma Schema & Initial Migration | Create the database foundation                         |
+| 5     | Authentication Module             | User registration, login, JWT, refresh tokens          |
+| 6     | Authorization Module              | RBAC with roles and permissions                        |
+| 7     | Validation & Exception Handling   | Global request validation and error formatting         |
+| 8     | Logging Module                    | Structured logging and audit support                   |
+| 9     | Swagger & Health Checks           | API documentation and operational readiness            |
+| 10    | Identity Domain                   | Implement User, Role, Permission, and Session entities |
+
+---
+
+# Definition of Done (Phase 2)
+
+Phase 2 is complete when the backend can:
+
+* Start successfully with environment-based configuration.
+* Connect to PostgreSQL using Prisma.
+* Run database migrations and seed initial data.
+* Register and authenticate users.
+* Issue and rotate JWT access and refresh tokens.
+* Enforce Role-Based Access Control (RBAC).
+* Validate all incoming requests globally.
+* Return standardized API responses and errors.
+* Produce structured application logs.
+* Expose Swagger documentation and health endpoints.
+
+At that point, the platform foundation is in place, and Phase 3 can begin with implementing the first business domain (the Identity Domain) on top of a stable, production-ready architecture.

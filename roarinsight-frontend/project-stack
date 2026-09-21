@@ -1,0 +1,42 @@
+Frontend
+│
+├── Next.js (already built)
+├── React
+├── TailwindCSS
+├── Shadcn UI
+└── TanStack Query
+
+Backend
+│
+├── NestJS
+├── Prisma ORM
+├── PostgreSQL
+├── Redis
+├── MinIO / Supabase Storage / S3
+├── BullMQ
+└── Docker
+
+Authentication
+│
+├── Better Auth (or Auth.js)
+├── JWT
+├── Refresh Tokens
+└── OAuth
+
+Payments
+│
+├── Paystack
+├── Stripe
+└── Flutterwave (optional)
+
+Search
+│
+├── PostgreSQL Full Text Search
+└── Meilisearch later
+
+Deployment
+│
+├── Vercel (Frontend)
+├── Railway / Coolify / Hetzner VPS (Backend)
+├── Neon PostgreSQL
+└── Cloudflare
