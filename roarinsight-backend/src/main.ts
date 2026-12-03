@@ -19,7 +19,7 @@ async function bootstrap() {
 
   if (configService.get<string>('app.environment') !== 'production') {
     for (const hostname of ['localhost', '127.0.0.1']) {
-      for (const frontendPort of [3000, 3001, 3002]) {
+      for (const frontendPort of [3000, 3001, 3002, 3010]) {
         allowedOrigins.add(`http://${hostname}:${frontendPort}`);
       }
     }
