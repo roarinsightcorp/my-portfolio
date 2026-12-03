@@ -1,0 +1,35 @@
+export const PERMISSION_RESOURCES = {
+  IDENTITY_USERS: 'identity.users',
+  IDENTITY_ROLES: 'identity.roles',
+  IDENTITY_PERMISSIONS: 'identity.permissions',
+  IDENTITY_PROFILES: 'identity.profiles',
+  IDENTITY_SESSIONS: 'identity.sessions',
+  CATALOG_SOLUTIONS: 'catalog.solutions',
+  CATALOG_FEATURES: 'catalog.features',
+  INQUIRIES_LEADS: 'inquiries.leads',
+  COMMERCE_QUOTES: 'commerce.quotes',
+  COMMERCE_PRODUCTS: 'commerce.products',
+  COMMERCE_ORDERS: 'commerce.orders',
+  COMMERCE_INVOICES: 'commerce.invoices',
+  COMMERCE_PAYMENTS: 'commerce.payments',
+  COMMERCE_COUPONS: 'commerce.coupons',
+  CONTENT_ARTICLES: 'content.articles',
+  CONTENT_SERVICES: 'content.services',
+  CONTENT_PROJECTS: 'content.projects',
+  CONTENT_CATEGORIES: 'content.categories',
+  CONTENT_COMMENTS: 'content.comments',
+  LEARNING_COURSES: 'learning.courses',
+  LEARNING_LESSONS: 'learning.lessons',
+  LEARNING_ENROLLMENTS: 'learning.enrollments',
+  LEARNING_QUIZZES: 'learning.quizzes',
+  LEARNING_ASSIGNMENTS: 'learning.assignments',
+  LEARNING_CERTIFICATES: 'learning.certificates',
+  MEDIA_LIBRARY: 'media.library',
+  ANALYTICS_DASHBOARD: 'analytics.dashboard',
+  ADMINISTRATION_SETTINGS: 'administration.settings',
+  ADMINISTRATION_AUDIT: 'administration.audit',
+} as const;
+
+export function permissionKey(resource: string, action: string): string {
+  return `${resource}.${action}`;
+}

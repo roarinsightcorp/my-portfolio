@@ -1,0 +1,204 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  IsArray,
+  IsEmail,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import {
+  Currency,
+  InvoiceStatus,
+  OrderStatus,
+  PaymentProvider,
+  PaymentStatus,
+  QuoteStatus,
+} from '../../../../generated/prisma/client';
+import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
+import { EstimateConfigurationDto } from '../../catalog/dto/catalog.dto';
+
+export class AdminOrderQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ enum: OrderStatus })
+  @IsOptional()
+  @IsEnum(OrderStatus)
+  orderStatus?: OrderStatus;
+
+  @ApiPropertyOptional({ enum: PaymentStatus })
+  @IsOptional()
+  @IsEnum(PaymentStatus)
+  paymentStatus?: PaymentStatus;
+}
+
+export class AdminInvoiceQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ enum: InvoiceStatus })
+  @IsOptional()
+  @IsEnum(InvoiceStatus)
+  status?: InvoiceStatus;
+}
+
+export class AdminPaymentQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ enum: PaymentStatus })
+  @IsOptional()
+  @IsEnum(PaymentStatus)
+  status?: PaymentStatus;
+
+  @ApiPropertyOptional({ enum: PaymentProvider })
+  @IsOptional()
+  @IsEnum(PaymentProvider)
+  provider?: PaymentProvider;
+}
+
+export class UpdateOrderAdminDto {
+  @ApiPropertyOptional({ enum: OrderStatus })
+  @IsOptional()
+  @IsEnum(OrderStatus)
+  orderStatus?: OrderStatus;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
+export class CustomQuoteItemDto {
+  @ApiProperty()
+  @IsString()
+  title: string;
+
+  @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  quantity?: number = 1;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
+export class CreateSolutionQuoteDto extends EstimateConfigurationDto {
+  @ApiProperty({ example: 'Chidi Okafor' })
+  @IsString()
+  clientName: string;
+
+  @ApiProperty({ example: 'chidi@enterprise.ng' })
+  @IsEmail()
+  clientEmail: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  clientPhone?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  companyName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  projectSummary?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  inquiryId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  notes?: string;
+
+  @ApiPropertyOptional({ type: [CustomQuoteItemDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CustomQuoteItemDto)
+  customItems?: CustomQuoteItemDto[];
+}
+
+export class AdminUpdateQuoteDto {
+  @ApiPropertyOptional({ enum: QuoteStatus })
+  @IsOptional()
+  @IsEnum(QuoteStatus)
+  status?: QuoteStatus;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  finalQuotedAmount?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  adminNotes?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  validUntil?: string;
+}
+
+export class AddToCartDto {
+  @ApiProperty()
+  @IsString()
+  productId: string;
+
+  @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  quantity?: number = 1;
+}
+
+export class CheckoutDto {
+  @ApiPropertyOptional({ enum: Currency, default: Currency.NGN })
+  @IsOptional()
+  @IsEnum(Currency)
+  currency?: Currency = Currency.NGN;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  couponCode?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
+export class InitializePaymentDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  invoiceId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  orderId?: string;
+
+  @ApiProperty({ enum: PaymentProvider })
+  @IsEnum(PaymentProvider)
+  provider: PaymentProvider;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  callbackUrl?: string;
+
+  @ApiPropertyOptional({ description: 'Bank transfer reference or receipt URL for MANUAL provider' })
+  @IsOptional()
+  @IsString()
+  proofUrl?: string;
+}

@@ -1,19 +1,10 @@
 import type { Metadata } from "next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Analytics } from "@vercel/analytics/next";
-
-import { Footer } from "@/components/layout/Footer";
-import { Header } from "@/components/layout/Header";
-
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: {
-    default: "RoarInsight",
-    template: "%s | RoarInsight",
-  },
+  title: "RoarInsightCorp — Build the Future",
   description:
-    "Practical AI, software, robotics, and cybersecurity solutions for real-world impact.",
+    "Practical software, AI and automation — built around real problems. Configure a solution with RoarInsightCorp.",
 };
 
 export default function RootLayout({
@@ -23,19 +14,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased">
-        <Header />
-
-        <main>{children}</main>
-
-        <Footer />
-
-        {/* Vercel Analytics */}
-        <Analytics />
-
-        {/* Vercel Speed Insights */}
-        <SpeedInsights />
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

@@ -1,0 +1,185 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { CurrentUser } from '../identity/decorators/current-user.decorator';
+import { Permissions } from '../identity/decorators/permissions.decorator';
+import { Public } from '../identity/decorators/public.decorator';
+import {
+  CreateCourseDto,
+  CreateLessonDto,
+  CreateManagedCourseDto,
+  CreateModuleDto,
+  GradeSubmissionDto,
+  SubmitAssignmentDto,
+  SubmitQuizAttemptDto,
+  UpdateManagedCourseDto,
+} from './dto/learning.dto';
+import { LearningService } from './learning.service';
+
+@ApiTags('Future Tech Academy (LMS)')
+@Controller('learning')
+export class LearningController {
+  constructor(private readonly learningService: LearningService) {}
+
+  @Public()
+  @Get('courses')
+  @ApiOperation({ summary: 'List published Future Tech Academy courses' })
+  @ApiQuery({ name: 'track', required: false })
+  listCourses(@Query('track') track?: string) {
+    return this.learningService.listCourses(track);
+  }
+
+  @Public()
+  @Get('courses/:slug')
+  @ApiOperation({ summary: 'Get course syllabus, modules & quizzes by slug' })
+  getCourse(@Param('slug') slug: string) {
+    return this.learningService.getCourseBySlug(slug);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.courses.read')
+  @Get('management/courses')
+  @ApiOperation({ summary: 'List courses and instructors for catalog managers' })
+  listManagedCourses() {
+    return this.learningService.listManagedCourses();
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.courses.create')
+  @Post('management/courses')
+  @ApiOperation({ summary: 'Create a course' })
+  createManagedCourse(
+    @CurrentUser('id') actorId: string,
+    @Body() dto: CreateManagedCourseDto,
+  ) {
+    return this.learningService.createManagedCourse(actorId, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.courses.update')
+  @Patch('management/courses/:id')
+  @ApiOperation({ summary: 'Update a course' })
+  updateManagedCourse(
+    @Param('id') id: string,
+    @Body() dto: UpdateManagedCourseDto,
+  ) {
+    return this.learningService.updateManagedCourse(id, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.courses.delete')
+  @Delete('management/courses/:id')
+  @ApiOperation({ summary: 'Archive a course' })
+  deleteManagedCourse(@Param('id') id: string) {
+    return this.learningService.deleteManagedCourse(id);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.courses.create')
+  @Post('courses')
+  @ApiOperation({ summary: 'Create a course (Instructor/Admin)' })
+  createCourse(
+    @CurrentUser('id') instructorId: string,
+    @Body() dto: CreateCourseDto,
+  ) {
+    return this.learningService.createCourse(instructorId, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.courses.update')
+  @Post('courses/:courseId/modules')
+  @ApiOperation({ summary: 'Add a module to a course' })
+  addModule(
+    @Param('courseId') courseId: string,
+    @Body() dto: CreateModuleDto,
+  ) {
+    return this.learningService.addModule(courseId, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.lessons.create')
+  @Post('modules/:moduleId/lessons')
+  @ApiOperation({ summary: 'Add a lesson to a course module' })
+  addLesson(
+    @Param('moduleId') moduleId: string,
+    @Body() dto: CreateLessonDto,
+  ) {
+    return this.learningService.addLesson(moduleId, dto);
+  }
+
+  @ApiBearerAuth()
+  @Post('courses/:courseId/enroll')
+  @ApiOperation({ summary: 'Enroll in a free Future Tech Academy course' })
+  enroll(
+    @CurrentUser('id') userId: string,
+    @Param('courseId') courseId: string,
+  ) {
+    return this.learningService.enrollInFreeCourse(userId, courseId);
+  }
+
+  @ApiBearerAuth()
+  @Get('enrollments/mine')
+  @ApiOperation({ summary: 'List current user course enrollments & certificates' })
+  myEnrollments(@CurrentUser('id') userId: string) {
+    return this.learningService.myEnrollments(userId);
+  }
+
+  @ApiBearerAuth()
+  @Post('lessons/:lessonId/complete')
+  @ApiOperation({ summary: 'Mark a lesson completed and auto-issue certificate at 100%' })
+  completeLesson(
+    @CurrentUser('id') userId: string,
+    @Param('lessonId') lessonId: string,
+  ) {
+    return this.learningService.completeLesson(userId, lessonId);
+  }
+
+  @ApiBearerAuth()
+  @Post('quizzes/:quizId/attempt')
+  @ApiOperation({ summary: 'Submit quiz answers and receive instant score' })
+  attemptQuiz(
+    @CurrentUser('id') userId: string,
+    @Param('quizId') quizId: string,
+    @Body() dto: SubmitQuizAttemptDto,
+  ) {
+    return this.learningService.attemptQuiz(userId, quizId, dto);
+  }
+
+  @ApiBearerAuth()
+  @Post('assignments/:assignmentId/submit')
+  @ApiOperation({ summary: 'Submit an assignment solution' })
+  submitAssignment(
+    @CurrentUser('id') userId: string,
+    @Param('assignmentId') assignmentId: string,
+    @Body() dto: SubmitAssignmentDto,
+  ) {
+    return this.learningService.submitAssignment(userId, assignmentId, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.assignments.grade')
+  @Patch('submissions/:submissionId/grade')
+  @ApiOperation({ summary: 'Grade a student assignment submission (Instructor/Admin)' })
+  gradeSubmission(
+    @Param('submissionId') submissionId: string,
+    @CurrentUser('id') graderId: string,
+    @Body() dto: GradeSubmissionDto,
+  ) {
+    return this.learningService.gradeSubmission(submissionId, graderId, dto);
+  }
+
+  @Public()
+  @Get('certificates/verify/:code')
+  @ApiOperation({ summary: 'Verify an issued Future Tech Academy certificate by code' })
+  verifyCertificate(@Param('code') code: string) {
+    return this.learningService.verifyCertificate(code);
+  }
+}
