@@ -184,6 +184,7 @@ export function CustomerCommercePage() {
       <header className="commerce-header">
         <Link href="/" className="commerce-brand">RoarInsight<span>YOUR COMMERCE</span></Link>
         <nav aria-label="Account commerce navigation">
+          <Link href="/">Home</Link>
           <Link href="/shop">Shop</Link>
           <Link href="/academy">Academy</Link>
           <Link href="/cart">Cart</Link>
@@ -362,6 +363,10 @@ export function CheckoutReturnPage() {
     <main className="commerce-page">
       <header className="commerce-header">
         <Link href="/" className="commerce-brand">RoarInsight<span>PAYMENT STATUS</span></Link>
+        <nav aria-label="Payment status navigation">
+          <Link href="/">Home</Link>
+          <Link href="/account/commerce">Orders & billing</Link>
+        </nav>
       </header>
       <section className="commerce-return-card">
         <p className="commerce-eyebrow">SECURE CHECKOUT</p>

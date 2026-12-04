@@ -101,6 +101,7 @@ export default function ServicesPage() {
           RoarInsightCorp<span>BUILD THE FUTURE</span>
         </Link>
         <nav aria-label="Main navigation">
+          <Link href="/">Home</Link>
           <Link href="/services">Services</Link>
           <Link href="/shop">Digital shop</Link>
           <Link href="/academy">Future Tech Academy</Link>

@@ -111,7 +111,7 @@ export function PaymentCheckout({ token }: { token: string }) {
 
   return (
     <main className="payment-page">
-      <Link className="payment-back-link" href="/">RoarInsightCorp</Link>
+      <Link className="payment-back-link" href="/">← Home</Link>
       <section className="payment-card">
         <span className="admin-kicker">SECURE INVOICE PAYMENT</span>
         <h1>Complete your payment.</h1>

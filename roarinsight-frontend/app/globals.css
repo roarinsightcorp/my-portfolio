@@ -1050,3 +1050,85 @@ button { color: inherit; }
   .learning-sidebar { order: 2; }
   .learning-lesson-panel { order: 1; }
 }
+
+/* Readable defaults for navigation, body copy, and frequently used controls. */
+.topline { min-height: 40px; height: auto; padding-block: 8px; font-size: 12px; }
+.nav-links { gap: clamp(14px, 2vw, 26px); font-size: 14px; }
+.nav-links .nav-cta, .button, .text-link { font-size: 14px; }
+.hero-proof p { font-size: 13px; }
+.hero-proof p strong { font-size: 14px; }
+.section-heading > p, .configure-intro > p { font-size: 15px; }
+.service-domain, .service-card-foot, .project-meta { font-size: 12px; }
+.service-card > p, .project-content > p, .education-copy p { font-size: 14px; }
+.footer-brand p, .footer-links a, .footer-links small, .footer-bottom { font-size: 12px; }
+.footer-links > div > span { font-size: 11px; }
+.commerce-header nav, .portal-nav { gap: clamp(12px, 2vw, 22px); font-size: 14px; }
+.commerce-brand span, .portal-brand small { font-size: 11px; }
+.commerce-eyebrow, .portal-eyebrow { font-size: 12px; }
+.commerce-toolbar > p, .commerce-text-link, .commerce-link-button,
+.commerce-product-category, .commerce-product-copy p, .commerce-course-copy p,
+.commerce-action-wrap > p, .commerce-message, .commerce-error,
+.commerce-empty, .commerce-detail-copy > p, .commerce-long-description,
+.commerce-cart-row p, .commerce-checkout-card label, .commerce-total,
+.commerce-course-meta, .commerce-course-foot, .commerce-record-head,
+.commerce-record-foot, .commerce-record > p, .commerce-record ul,
+.commerce-return-card > p { font-size: 14px; }
+.commerce-button, .commerce-tabs > button, .commerce-refresh { min-height: 44px; font-size: 14px; }
+.commerce-search input, .commerce-checkout-card input,
+.commerce-checkout-card textarea { min-height: 44px; font-size: 16px; }
+.commerce-checkout-card > small, .commerce-course-age { font-size: 12px; }
+.portal-hero > div:first-child > p:last-child,
+.portal-stat-card > span, .portal-stat-card > small,
+.portal-hero-user > div > span, .portal-course-copy p,
+.portal-progress-label, .portal-order-meta, .portal-empty,
+.portal-billing-note, .portal-detail-row, .portal-profile-editor summary,
+.portal-profile-form label, .portal-footer, .portal-refresh,
+.learning-heading > div:first-child > p:not(.commerce-eyebrow),
+.learning-module h3, .learning-module > p,
+.learning-module li button, .learning-resource-link,
+.learning-lesson-content, .learning-content-empty,
+.learning-course-description { font-size: 14px; }
+.portal-nav a, .portal-inline-link, .portal-refresh,
+.learning-back-link, .learning-module li button { min-height: 44px; }
+.portal-profile-form input, .portal-profile-form textarea { min-height: 44px; font-size: 16px; }
+.portal-downloads a, .learning-completed-label { font-size: 14px; }
+.auth-notice, .auth-submit, .auth-bottom-link, .auth-secondary-link,
+.auth-quiet-button { font-size: 14px; }
+.auth-form input, .auth-field input, .auth-field-row input { min-height: 44px; font-size: 16px; }
+.back-to-top {
+  position: fixed;
+  z-index: 40;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  left: max(22px, env(safe-area-inset-left));
+  min-height: 48px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid #dfe6de;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--green-deep);
+  box-shadow: 0 5px 18px #1723212b;
+  cursor: pointer;
+  font: 600 14px var(--sans);
+}
+.back-to-top > span:first-child { font-size: 20px; line-height: 1; }
+.back-to-top:hover { background: var(--green); }
+:focus-visible { outline: 3px solid #d6784d; outline-offset: 3px; }
+
+@media (max-width: 700px) {
+  .topline { font-size: 12px; }
+  .nav-links { gap: 14px; font-size: 14px; }
+  .footer-links a, .footer-links small, .footer-bottom { font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

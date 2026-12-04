@@ -41,6 +41,7 @@ function StoreHeader() {
     <header className="commerce-header">
       <Link href="/" className="commerce-brand">RoarInsight<span>COMMERCE</span></Link>
       <nav aria-label="Commerce navigation">
+        <Link href="/">Home</Link>
         <Link href="/shop">Digital shop</Link>
         <Link href="/academy">Academy</Link>
         <Link href="/cart">Cart</Link>

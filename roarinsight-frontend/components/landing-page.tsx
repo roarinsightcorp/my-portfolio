@@ -208,6 +208,7 @@ export function LandingPage() {
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const [configMode, setConfigMode] = useState<"solutions" | "features">(
     "solutions",
   );
@@ -225,6 +226,18 @@ export function LandingPage() {
   const [quoteBusy, setQuoteBusy] = useState(false);
   const [quoteMessage, setQuoteMessage] = useState("");
   const [quoteError, setQuoteError] = useState("");
+
+  useEffect(() => {
+    function updateBackToTopVisibility() {
+      setShowBackToTop(window.scrollY > 320);
+    }
+
+    updateBackToTopVisibility();
+    window.addEventListener("scroll", updateBackToTopVisibility, {
+      passive: true,
+    });
+    return () => window.removeEventListener("scroll", updateBackToTopVisibility);
+  }, []);
 
   const loadSiteData = useCallback(async () => {
     setLoading(true);
@@ -496,6 +509,7 @@ export function LandingPage() {
           <Icon name={menuOpen ? "close" : "menu"} />
         </button>
         <nav className={menuOpen ? "nav-links nav-open" : "nav-links"}>
+          <a href="#home" onClick={() => setMenuOpen(false)}>Home</a>
           <a href="#work" onClick={() => setMenuOpen(false)}>What we do</a>
           <a href="#projects" onClick={() => setMenuOpen(false)}>Selected work</a>
           <a href="#configure" onClick={() => setMenuOpen(false)}>Solutions</a>
@@ -1068,6 +1082,25 @@ export function LandingPage() {
           </div>
         </div>
       </footer>
+      {showBackToTop && (
+        <button
+          type="button"
+          className="back-to-top"
+          aria-label="Back to top"
+          onClick={() => {
+            const reduceMotion = window.matchMedia(
+              "(prefers-reduced-motion: reduce)",
+            ).matches;
+            window.scrollTo({
+              top: 0,
+              behavior: reduceMotion ? "auto" : "smooth",
+            });
+          }}
+        >
+          <span aria-hidden="true">↑</span>
+          <span>Back to top</span>
+        </button>
+      )}
     </main>
   );
 }

@@ -267,6 +267,7 @@ export function AccountDashboardPage() {
           <span>RoarInsightCorp<small>YOUR ACCOUNT</small></span>
         </Link>
         <nav className="portal-nav" aria-label="Account navigation">
+          <Link href="/">Home</Link>
           <Link href="/academy">Academy</Link>
           <Link href="/shop">Digital shop</Link>
           <Link href="/account/commerce">Orders & billing</Link>

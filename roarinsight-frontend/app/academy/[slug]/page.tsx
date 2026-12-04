@@ -72,6 +72,7 @@ export default async function CourseOverviewPage({
           RoarInsightCorp<span>FUTURE TECH ACADEMY</span>
         </Link>
         <nav aria-label="Academy navigation">
+          <Link href="/">Home</Link>
           <Link href="/services">Services</Link>
           <Link href="/academy">All courses</Link>
           <Link href="/shop">Digital shop</Link>
