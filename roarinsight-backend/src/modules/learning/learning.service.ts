@@ -21,10 +21,16 @@ import {
   SubmitQuizAttemptDto,
   UpdateManagedCourseDto,
 } from './dto/learning.dto';
+import { CloudflareStreamService } from '../media/cloudflare-stream.service';
+import { AuthenticatedUser } from '../identity/interfaces/authenticated-user.interface';
+import { RoleName } from '../../common/constants/roles';
 
 @Injectable()
 export class LearningService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly stream: CloudflareStreamService,
+  ) {}
 
   async listCourses(track?: string) {
     return this.prisma.course.findMany({
@@ -295,7 +301,7 @@ export class LearningService {
                     title: true,
                     contentType: true,
                     content: true,
-                    videoUrl: true,
+                    streamVideoUid: true,
                     durationMinutes: true,
                     sortOrder: true,
                   },
@@ -316,7 +322,86 @@ export class LearningService {
       throw new NotFoundException('Enrolled course not found.');
     }
 
-    return enrollment;
+    return {
+      ...enrollment,
+      course: {
+        ...enrollment.course,
+        modules: enrollment.course.modules.map((module) => ({
+          ...module,
+          lessons: module.lessons.map(({ streamVideoUid, ...lesson }) => ({
+            ...lesson,
+            hasVideo: Boolean(streamVideoUid),
+          })),
+        })),
+      },
+    };
+  }
+
+  async createLessonVideoUpload(
+    lessonId: string,
+    actor: AuthenticatedUser,
+    filename: string,
+  ) {
+    const lesson = await this.prisma.lesson.findUnique({
+      where: { id: lessonId },
+      include: { module: { include: { course: { select: { instructorId: true } } } } },
+    });
+    if (!lesson) {
+      throw new NotFoundException('Lesson not found.');
+    }
+    const canManageAnyCourse = actor.roles.some((role) =>
+      [RoleName.SUPER_ADMIN, RoleName.ADMIN, RoleName.MANAGER].includes(
+        role as RoleName,
+      ),
+    );
+    if (!canManageAnyCourse && lesson.module.course.instructorId !== actor.id) {
+      throw new ForbiddenException('Only the course instructor can upload this video.');
+    }
+
+    const upload = await this.stream.createPrivateUpload(filename);
+    await this.prisma.lesson.update({
+      where: { id: lessonId },
+      data: { streamVideoUid: upload.uid },
+    });
+    return { uploadUrl: upload.uploadUrl, expiresIn: 3600 };
+  }
+
+  async getLessonVideoToken(userId: string, lessonId: string) {
+    const lesson = await this.prisma.lesson.findUnique({
+      where: { id: lessonId },
+      select: {
+        streamVideoUid: true,
+        module: {
+          select: {
+            courseId: true,
+            course: {
+              select: {
+                status: true,
+                deletedAt: true,
+              },
+            },
+          },
+        },
+      },
+    });
+    if (
+      !lesson ||
+      !lesson.streamVideoUid ||
+      lesson.module.course.deletedAt ||
+      lesson.module.course.status !== PublishStatus.PUBLISHED
+    ) {
+      throw new NotFoundException('Lesson video not found.');
+    }
+    const enrollment = await this.prisma.enrollment.findUnique({
+      where: {
+        userId_courseId: { userId, courseId: lesson.module.courseId },
+      },
+      select: { status: true },
+    });
+    if (!enrollment || enrollment.status === EnrollmentStatus.SUSPENDED) {
+      throw new ForbiddenException('You are not enrolled in this course.');
+    }
+    return this.stream.createPlaybackToken(lesson.streamVideoUid);
   }
 
   async completeLesson(userId: string, lessonId: string) {

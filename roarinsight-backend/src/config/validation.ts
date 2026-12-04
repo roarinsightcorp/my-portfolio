@@ -11,11 +11,33 @@ export const validationSchema = Joi.object({
 
   APP_NAME: Joi.string().required(),
 
-  FRONTEND_URL: Joi.string().uri().default('http://localhost:3000'),
+  FRONTEND_URL: Joi.when('NODE_ENV', {
+    is: 'production',
+    then: Joi.string()
+      .uri({ scheme: ['https'] })
+      .default('https://roarinsightcorp.vercel.app'),
+    otherwise: Joi.string()
+      .uri({ scheme: ['http', 'https'] })
+      .default('http://localhost:3010'),
+  }),
 
   RESEND_API_KEY: Joi.string().allow('').optional(),
 
   EMAIL_FROM: Joi.string().allow('').optional(),
+
+  R2_ACCOUNT_ID: Joi.string().allow('').optional(),
+
+  R2_ACCESS_KEY_ID: Joi.string().allow('').optional(),
+
+  R2_SECRET_ACCESS_KEY: Joi.string().allow('').optional(),
+
+  R2_BUCKET_NAME: Joi.string().allow('').optional(),
+
+  CLOUDFLARE_ACCOUNT_ID: Joi.string().allow('').optional(),
+
+  CLOUDFLARE_STREAM_API_TOKEN: Joi.string().allow('').optional(),
+
+  CLOUDFLARE_STREAM_CUSTOMER_SUBDOMAIN: Joi.string().allow('').optional(),
 
   API_PREFIX: Joi.string().required(),
 

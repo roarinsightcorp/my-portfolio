@@ -10,7 +10,7 @@ type Lesson = {
   title: string;
   contentType: string;
   content?: string | null;
-  videoUrl?: string | null;
+  hasVideo: boolean;
   durationMinutes: number;
 };
 
@@ -55,6 +55,8 @@ export function CourseLearningPage() {
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [videoUrl, setVideoUrl] = useState("");
+  const [videoLoading, setVideoLoading] = useState(false);
 
   const loadCourse = useCallback(async () => {
     setLoading(true);
@@ -94,6 +96,26 @@ export function CourseLearningPage() {
     [enrollment],
   );
   const selectedLesson = lessons.find((lesson) => lesson.id === selectedLessonId) ?? lessons[0];
+
+  useEffect(() => {
+    let active = true;
+    setVideoUrl("");
+    if (!selectedLesson?.hasVideo) return () => { active = false; };
+    setVideoLoading(true);
+    customerRequest<{ playbackUrl: string }>(
+      `learning/lessons/${encodeURIComponent(selectedLesson.id)}/video-token`,
+    )
+      .then((result) => {
+        if (active) setVideoUrl(result.playbackUrl);
+      })
+      .catch((requestError: unknown) => {
+        if (active) setError(requestError instanceof Error ? requestError.message : "Video playback is unavailable.");
+      })
+      .finally(() => {
+        if (active) setVideoLoading(false);
+      });
+    return () => { active = false; };
+  }, [selectedLesson?.id, selectedLesson?.hasVideo]);
 
   async function completeLesson() {
     if (!selectedLesson) return;
@@ -207,14 +229,25 @@ export function CourseLearningPage() {
                   <>
                     <p className="commerce-eyebrow">{selectedLesson.contentType} · {selectedLesson.durationMinutes} MIN</p>
                     <h2>{selectedLesson.title}</h2>
-                    {selectedLesson.videoUrl && (
-                      <a className="learning-resource-link" href={selectedLesson.videoUrl} target="_blank" rel="noopener noreferrer">
-                        Open lesson video or resource ↗
-                      </a>
+                    {selectedLesson.hasVideo && (
+                      videoUrl ? (
+                        <iframe
+                          className="learning-video-player"
+                          src={videoUrl}
+                          title={`${selectedLesson.title} video`}
+                          allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+                          allowFullScreen
+                          referrerPolicy="strict-origin"
+                        />
+                      ) : (
+                        <p className="learning-content-empty" role="status">
+                          {videoLoading ? "Preparing secure video…" : "Secure video is unavailable."}
+                        </p>
+                      )
                     )}
                     {selectedLesson.content ? (
                       <div className="learning-lesson-content">{selectedLesson.content}</div>
-                    ) : !selectedLesson.videoUrl ? (
+                    ) : !selectedLesson.hasVideo ? (
                       <p className="learning-content-empty">The instructor has not added lesson content yet.</p>
                     ) : null}
                     <div className="learning-lesson-footer">

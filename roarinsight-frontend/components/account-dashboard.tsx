@@ -63,6 +63,56 @@ type Quote = {
   status: string;
 };
 
+type PurchasedProductFile = {
+  id: string;
+  filename: string;
+  version: string;
+  product: { title: string };
+};
+
+function ProductDownloads() {
+  const [files, setFiles] = useState<PurchasedProductFile[]>([]);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    customerRequest<PurchasedProductFile[]>("commerce/products/files/mine")
+      .then((result) => {
+        if (active) setFiles(result);
+      })
+      .catch(() => {
+        if (active) setError("Purchased downloads could not be loaded.");
+      });
+    return () => { active = false; };
+  }, []);
+
+  async function download(fileId: string) {
+    setError("");
+    try {
+      const result = await customerRequest<{ url: string }>(
+        `commerce/products/files/${encodeURIComponent(fileId)}/download`,
+      );
+      window.location.assign(result.url);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Download could not be started.");
+    }
+  }
+
+  if (!files.length && !error) return null;
+  return (
+    <div className="portal-downloads">
+      <h3>Your purchased downloads</h3>
+      {error && <p className="commerce-error" role="alert">{error}</p>}
+      {files.map((file) => (
+        <div className="portal-order-meta" key={file.id}>
+          <span>{file.product.title} · {file.filename} · v{file.version}</span>
+          <button className="commerce-link-button" type="button" onClick={() => void download(file.id)}>Download securely</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 type ProfileFields = {
   firstName: string;
   lastName: string;
@@ -413,6 +463,7 @@ export function AccountDashboardPage() {
                   </div>
                 </div>
               )}
+              <ProductDownloads />
               {openInvoices.length > 0 && (
                 <p className="portal-billing-note">
                   {openInvoices.length} invoice{openInvoices.length === 1 ? "" : "s"} need{openInvoices.length === 1 ? "s" : ""} attention.{" "}

@@ -392,13 +392,14 @@ export function AdminPortal() {
         invoiceNumber: string;
         paymentUrl: string;
         expiresAt: string;
+        emailSentTo: string;
       }>(`commerce/invoices/${invoice.id}/payment-link`, { method: "POST" });
       setPaymentLink(result.paymentUrl);
       try {
         await navigator.clipboard.writeText(result.paymentUrl);
-        setNotice(`Payment link for ${invoice.invoiceNumber} copied. Expires ${dateLabel(result.expiresAt)}.`);
+        setNotice(`Payment link for ${invoice.invoiceNumber} sent to ${result.emailSentTo} and copied. Expires ${dateLabel(result.expiresAt)}.`);
       } catch {
-        setNotice(`Payment link for ${invoice.invoiceNumber} is ready. Copy it below; expires ${dateLabel(result.expiresAt)}.`);
+        setNotice(`Payment link for ${invoice.invoiceNumber} sent to ${result.emailSentTo}. Copy it below if needed; expires ${dateLabel(result.expiresAt)}.`);
       }
     } catch (linkError) {
       setError(

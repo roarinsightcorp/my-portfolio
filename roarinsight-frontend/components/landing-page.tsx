@@ -24,6 +24,7 @@ import {
   Solution,
 } from "@/lib/api";
 import { CatalogViewTracker } from "@/components/catalog-view-tracker";
+import { StackedFeatureTabs } from "@/components/StackedFeatureTabs";
 
 type SiteData = {
   company: CompanyProfile;
@@ -140,17 +141,6 @@ function Icon({
     </svg>
   );
 }
-
-const serviceIcons: IconName[] = [
-  "code",
-  "layers",
-  "brain",
-  "automation",
-  "shield",
-  "data",
-  "spark",
-  "education",
-];
 
 const evidenceLabel: Record<string, string> = {
   VERIFIED: "Verified experience",
@@ -594,7 +584,10 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="section section-work" id="work">
+      <section
+        className="section section-work bg-gradient-to-b from-[#BCE0FD] via-[#D8EEFE] to-[#EAF5FF]"
+        id="work"
+      >
         <div className="section-shell">
           <div className="section-heading">
             <div>
@@ -613,42 +606,45 @@ export function LandingPage() {
             <div className="loading-grid" aria-label="Loading services">
               {[1, 2, 3, 4].map((item) => <div className="loading-card" key={item} />)}
             </div>
-          ) : (
-            <div className="service-grid">
-              {(siteData?.services ?? []).map((service, index) => (
-                <article
-                  className={expandedCardText === `service:${service.slug}` ? "service-card text-expanded" : "service-card"}
-                  key={service.slug}
-                >
-                  <CatalogViewTracker
-                    entityType="ServiceOffering"
-                    entityId={service.id}
-                    eventType="SERVICE_VIEW"
-                  />
-                  <div className="service-card-top">
-                    <span className={`service-icon icon-color-${index % 4}`}>
-                      <Icon name={serviceIcons[index % serviceIcons.length]} size={23} />
-                    </span>
-                    <span className="service-number">{String(index + 1).padStart(2, "0")}</span>
-                  </div>
-                  <span className="service-domain">{service.domain}</span>
-                  <h3>{service.title}</h3>
-                  <p>{service.shortSummary}</p>
-                  <div className="service-card-foot">
-                    <span>{evidenceLabel[service.evidenceLevel] || service.evidenceLevel}</span>
-                    <button
-                      type="button"
-                      className="card-text-toggle"
-                      aria-label={expandedCardText === `service:${service.slug}` ? "Use standard text size" : "Enlarge card text"}
-                      aria-pressed={expandedCardText === `service:${service.slug}`}
-                      onClick={() => setExpandedCardText((current) => current === `service:${service.slug}` ? null : `service:${service.slug}`)}
-                    >
-                      {expandedCardText === `service:${service.slug}` ? "A-" : "A+"}
-                    </button>
-                    <span className="service-arrow">↗</span>
-                  </div>
-                </article>
-              ))}
+          ) : siteData?.services.length ? (
+            <StackedFeatureTabs services={siteData.services} />
+          ) : null}
+          {siteData && siteData.services.length > 5 && (
+            <div className="mt-8 border-t border-[#123c32]/10 pt-5">
+              <p className="mb-3 text-[9px] font-semibold uppercase tracking-[.14em] text-[#587167]">
+                More of what we do
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {siteData.services.slice(5).map((service) => (
+                  <details
+                    className="rounded-xl border border-white/80 bg-white/55 p-4 open:bg-white"
+                    key={service.slug}
+                  >
+                    <CatalogViewTracker
+                      entityType="ServiceOffering"
+                      entityId={service.id}
+                      eventType="SERVICE_VIEW"
+                    />
+                    <summary className="cursor-pointer list-none text-sm font-bold text-[#173c32]">
+                      <span className="mr-2 text-[9px] font-medium uppercase tracking-[.1em] text-[#8a6852]">
+                        {service.domain}
+                      </span>
+                      {service.title}
+                      <span className="float-right text-[#b65f3a]" aria-hidden="true">+</span>
+                    </summary>
+                    <p className="mb-0 mt-3 text-xs leading-relaxed text-[#5f7067]">
+                      {service.shortSummary}
+                    </p>
+                    {service.deliverables.length > 0 && (
+                      <ul className="mb-0 mt-3 list-disc space-y-1 pl-4 text-[10px] text-[#68786f]">
+                        {service.deliverables.slice(0, 3).map((deliverable) => (
+                          <li key={deliverable}>{deliverable}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </details>
+                ))}
+              </div>
             </div>
           )}
           {siteData?.services.length === 0 && !loading && (

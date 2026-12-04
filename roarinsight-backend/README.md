@@ -36,7 +36,8 @@ secret store, then apply the Prisma migrations before starting the API. Never co
 `.env` file. The API listens on port `8000` and uses the `/api/v1` prefix by default. Its
 health and database check is available at `http://localhost:8000/`.
 
-Set `FRONTEND_URL` to the exact frontend origin (for example, `http://localhost:3000` locally).
+Set `FRONTEND_URL` to the exact frontend origin serving the owner portal (the local example uses
+`http://localhost:3010`; change it if your frontend runs on another port).
 CORS allows this configured origin and the production frontend at
 `https://roarinsightcorp.vercel.app`; localhost origins are enabled only outside production.
 Set `APP_URL` to the public API origin in deployment. The backend currently uses `DATABASE_URL`;
@@ -75,8 +76,36 @@ configuration for a live launch. Refunds are not initiated by the portal yet; pr
 in Paystack and only then update your order records.
 
 Before deploying the new invoice payment links, run `pnpm exec prisma migrate deploy` against
-the intended database. Set `FRONTEND_URL` to the deployed frontend origin and `APP_URL` to the
-deployed API origin. The public payment page returns to `FRONTEND_URL/pay/<token>`.
+the intended database. Set `FRONTEND_URL` to the HTTPS frontend origin
+(defaults to `https://roarinsightcorp.vercel.app` in production) and `APP_URL` to the deployed
+API origin. Payment links are emailed to the invoice's customer address using the configured
+Resend sender. The public payment page uses the same frontend origin at `/pay/<token>`.
+
+## Private product files and course video
+
+Private product downloads use Cloudflare R2 S3-compatible presigned uploads/downloads. Course
+lesson videos use Cloudflare Stream direct uploads with signed playback tokens. Configure the
+`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET_NAME` backend secrets,
+plus `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_STREAM_API_TOKEN`, and
+`CLOUDFLARE_STREAM_CUSTOMER_SUBDOMAIN`. Leave them unset until Cloudflare is provisioned; the API
+returns a service-unavailable response for media operations while unconfigured. Never put these
+credentials in the frontend or expose R2 object keys in public product responses.
+
+Create a private R2 bucket and configure its CORS policy to allow the exact admin frontend origin
+for `PUT` requests and the `Content-Type` header. Keep public bucket access and public custom
+domains disabled. Product managers upload private files in the catalog editor; customers see
+download actions in their account only after an order's payment is confirmed. Download links expire
+after five minutes.
+
+Create a Cloudflare Stream API token with account-level Stream edit permissions. In Stream, require
+signed URLs for uploaded assets and set the configured customer playback hostname. Instructors can
+upload videos only to lessons in courses they own (admins/managers can manage any course); playback
+tokens are issued only to active or completed enrollees and expire after five minutes. Stream upload
+URLs are temporary capabilities and should only be used by the authorized instructor.
+
+Apply the schema change with `pnpm exec prisma migrate deploy` before enabling uploads. Generate the
+client/build with `pnpm run build`. No Cloudflare resources or credentials are provisioned by this
+application change.
 
 ## Compile and run the project
 

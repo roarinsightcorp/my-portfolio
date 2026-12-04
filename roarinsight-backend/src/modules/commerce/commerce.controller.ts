@@ -21,6 +21,10 @@ import { CurrentUser } from '../identity/decorators/current-user.decorator';
 import { Permissions } from '../identity/decorators/permissions.decorator';
 import { Public } from '../identity/decorators/public.decorator';
 import { AuthenticatedUser } from '../identity/interfaces/authenticated-user.interface';
+import {
+  ProductFileCompleteDto,
+  ProductFileUploadDto,
+} from '../media/dto';
 import { CommerceService } from './commerce.service';
 import {
   AdminInvoiceQueryDto,
@@ -196,6 +200,28 @@ export class CommerceController {
   }
 
   @ApiBearerAuth()
+  @Permissions('commerce.products.update')
+  @Post('management/products/:productId/files/upload-url')
+  @ApiOperation({ summary: 'Create a short-lived private R2 upload URL' })
+  createProductFileUploadUrl(
+    @Param('productId') productId: string,
+    @Body() dto: ProductFileUploadDto,
+  ) {
+    return this.commerceService.createProductFileUploadUrl(productId, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('commerce.products.update')
+  @Post('management/products/:productId/files')
+  @ApiOperation({ summary: 'Register a completed private product file upload' })
+  completeProductFileUpload(
+    @Param('productId') productId: string,
+    @Body() dto: ProductFileCompleteDto,
+  ) {
+    return this.commerceService.completeProductFileUpload(productId, dto);
+  }
+
+  @ApiBearerAuth()
   @Get('cart')
   @ApiOperation({ summary: 'Get current user shopping cart' })
   getCart(@CurrentUser('id') userId: string) {
@@ -249,6 +275,23 @@ export class CommerceController {
   @ApiOperation({ summary: 'List invoices for current user' })
   myInvoices(@CurrentUser('id') userId: string) {
     return this.commerceService.listMyInvoices(userId);
+  }
+
+  @ApiBearerAuth()
+  @Get('products/files/:fileId/download')
+  @ApiOperation({ summary: 'Get a short-lived download for a purchased product file' })
+  downloadProductFile(
+    @Param('fileId') fileId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.commerceService.getProductFileDownload(userId, fileId);
+  }
+
+  @ApiBearerAuth()
+  @Get('products/files/mine')
+  @ApiOperation({ summary: 'List private product files included with paid purchases' })
+  myProductFiles(@CurrentUser('id') userId: string) {
+    return this.commerceService.listMyProductFiles(userId);
   }
 
   @ApiBearerAuth()

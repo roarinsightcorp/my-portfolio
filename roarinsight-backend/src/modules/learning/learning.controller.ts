@@ -12,6 +12,7 @@ import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { CurrentUser } from '../identity/decorators/current-user.decorator';
 import { Permissions } from '../identity/decorators/permissions.decorator';
 import { Public } from '../identity/decorators/public.decorator';
+import { LessonVideoUploadDto } from '../media/dto';
 import {
   CreateCourseDto,
   CreateLessonDto,
@@ -140,6 +141,32 @@ export class LearningController {
     @Param('slug') slug: string,
   ) {
     return this.learningService.getEnrolledCourse(userId, slug);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.lessons.create')
+  @Post('lessons/:lessonId/video/upload-url')
+  @ApiOperation({ summary: 'Create a private Cloudflare Stream upload for a lesson' })
+  createLessonVideoUpload(
+    @Param('lessonId') lessonId: string,
+    @CurrentUser() user: import('../identity/interfaces/authenticated-user.interface').AuthenticatedUser,
+    @Body() dto: LessonVideoUploadDto,
+  ) {
+    return this.learningService.createLessonVideoUpload(
+      lessonId,
+      user,
+      dto.filename,
+    );
+  }
+
+  @ApiBearerAuth()
+  @Get('lessons/:lessonId/video-token')
+  @ApiOperation({ summary: 'Create a short-lived enrolled-student video playback URL' })
+  getLessonVideoToken(
+    @Param('lessonId') lessonId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.learningService.getLessonVideoToken(userId, lessonId);
   }
 
   @ApiBearerAuth()

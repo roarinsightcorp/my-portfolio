@@ -18,11 +18,19 @@ describe('CommerceService admin order updates', () => {
       update: jest.fn(),
     },
   };
+  const r2Storage = {
+    createProductUploadUrl: jest.fn(),
+    verifyUploadedObject: jest.fn(),
+    createDownloadUrl: jest.fn(),
+  };
   let service: CommerceService;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new CommerceService(prisma as unknown as PrismaService);
+    service = new CommerceService(
+      prisma as unknown as PrismaService,
+      r2Storage as never,
+    );
   });
 
   it('prevents completing an order before payment is confirmed', async () => {

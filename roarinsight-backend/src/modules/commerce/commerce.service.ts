@@ -21,6 +21,8 @@ import {
 } from '../../common/dto/pagination-query.dto';
 import { PrismaService } from '../../database/prisma.service';
 import { AddToCartDto, CheckoutDto } from './dto/commerce.dto';
+import { ProductFileCompleteDto, ProductFileUploadDto } from '../media/dto';
+import { R2StorageService } from '../media/r2-storage.service';
 import {
   CreateManagedProductDto,
   UpdateManagedProductDto,
@@ -34,7 +36,10 @@ function generateNumber(prefix: string): string {
 
 @Injectable()
 export class CommerceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly r2Storage: R2StorageService,
+  ) {}
 
   async listProducts() {
     return this.prisma.product.findMany({
@@ -47,12 +52,137 @@ export class CommerceService {
   async getProductBySlug(slug: string) {
     const product = await this.prisma.product.findUnique({
       where: { slug },
-      include: { category: true, files: true },
+      include: { category: true },
     });
     if (!product || product.deletedAt || product.status !== PublishStatus.PUBLISHED) {
       throw new NotFoundException('Product not found.');
     }
     return product;
+  }
+
+  async createProductFileUploadUrl(
+    productId: string,
+    dto: ProductFileUploadDto,
+  ) {
+    const product = await this.prisma.product.findUnique({
+      where: { id: productId },
+      select: { id: true, deletedAt: true },
+    });
+    if (!product || product.deletedAt) {
+      throw new NotFoundException('Product not found.');
+    }
+    return this.r2Storage.createProductUploadUrl(
+      productId,
+      dto.filename,
+      dto.contentType,
+      dto.fileSize,
+    );
+  }
+
+  async completeProductFileUpload(
+    productId: string,
+    dto: ProductFileCompleteDto,
+  ) {
+    const product = await this.prisma.product.findUnique({
+      where: { id: productId },
+      select: { id: true, deletedAt: true },
+    });
+    if (!product || product.deletedAt) {
+      throw new NotFoundException('Product not found.');
+    }
+    const uploaded = await this.r2Storage.verifyUploadedObject(
+      dto.objectKey,
+      productId,
+      dto.fileSize,
+      dto.contentType,
+    );
+    const file = await this.prisma.productFile.create({
+      data: {
+        productId,
+        filename: dto.filename,
+        version: dto.version,
+        fileSize: uploaded.ContentLength ?? dto.fileSize,
+        objectKey: dto.objectKey,
+      },
+      select: { id: true, filename: true, version: true, fileSize: true },
+    });
+    return file;
+  }
+
+  async getProductFileDownload(userId: string, fileId: string) {
+    const file = await this.prisma.productFile.findUnique({
+      where: { id: fileId },
+      select: {
+        id: true,
+        filename: true,
+        objectKey: true,
+        product: {
+          select: {
+            id: true,
+            status: true,
+            deletedAt: true,
+          },
+        },
+      },
+    });
+    if (
+      !file ||
+      !file.objectKey ||
+      file.product.deletedAt ||
+      file.product.status !== PublishStatus.PUBLISHED
+    ) {
+      throw new NotFoundException('Product file not found.');
+    }
+    const entitlement = await this.prisma.order.findFirst({
+      where: {
+        userId,
+        paymentStatus: PaymentStatus.SUCCESS,
+        orderStatus: { notIn: [OrderStatus.CANCELLED, OrderStatus.REFUNDED] },
+        items: { some: { productId: file.product.id } },
+      },
+      select: { id: true },
+    });
+    if (!entitlement) {
+      throw new ForbiddenException('A paid purchase is required to download this file.');
+    }
+    const signed = await this.r2Storage.createDownloadUrl(
+      file.objectKey,
+      file.filename,
+    );
+    return { filename: file.filename, ...signed };
+  }
+
+  async listMyProductFiles(userId: string) {
+    const orders = await this.prisma.order.findMany({
+      where: {
+        userId,
+        paymentStatus: PaymentStatus.SUCCESS,
+        orderStatus: { notIn: [OrderStatus.CANCELLED, OrderStatus.REFUNDED] },
+      },
+      select: { items: { select: { productId: true } } },
+    });
+    const productIds = [
+      ...new Set(
+        orders.flatMap((order) =>
+          order.items.flatMap((item) => (item.productId ? [item.productId] : [])),
+        ),
+      ),
+    ];
+    if (!productIds.length) return [];
+    return this.prisma.productFile.findMany({
+      where: {
+        productId: { in: productIds },
+        objectKey: { not: null },
+        product: { status: PublishStatus.PUBLISHED, deletedAt: null },
+      },
+      select: {
+        id: true,
+        filename: true,
+        version: true,
+        product: { select: { title: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
   async listManagedProducts() {

@@ -23,12 +23,10 @@ type ManagedProduct = {
   previewImages?: unknown;
   deletedAt?: string | null;
   files: {
+    id: string;
     filename: string;
-    url: string;
     version: string;
     fileSize: number;
-    checksum?: string | null;
-    downloadLimit?: number | null;
   }[];
 };
 
@@ -103,6 +101,7 @@ type CatalogRow = {
   active: boolean;
   editValues: FormValues;
   outline?: string[];
+  lessons?: { id: string; title: string }[];
 };
 
 const kindLabels: Record<CatalogKind, string> = {
@@ -134,7 +133,6 @@ const emptyValues: Record<CatalogKind, FormValues> = {
     status: "DRAFT",
     thumbnail: "",
     previewImages: "",
-    files: "[]",
   },
   SERVICE: {
     title: "",
@@ -201,7 +199,6 @@ function productValues(product: ManagedProduct): FormValues {
     status: product.status,
     thumbnail: product.thumbnail ?? "",
     previewImages: toLines(product.previewImages),
-    files: JSON.stringify(product.files, null, 2),
   };
 }
 
@@ -337,14 +334,6 @@ export function AdminCatalogManager() {
     try {
       let payload: Record<string, unknown>;
       if (kind === "PRODUCT") {
-        let files: ManagedProduct["files"];
-        try {
-          const parsed: unknown = JSON.parse(String(values.files || "[]"));
-          if (!Array.isArray(parsed)) throw new Error();
-          files = parsed as ManagedProduct["files"];
-        } catch {
-          throw new Error("Product files must be a valid JSON array.");
-        }
         payload = {
           title: values.title,
           slug: values.slug,
@@ -359,7 +348,6 @@ export function AdminCatalogManager() {
           status: values.status,
           thumbnail: values.thumbnail || null,
           previewImages: lines(String(values.previewImages)),
-          files,
         };
       } else if (kind === "SERVICE") {
         payload = {
@@ -493,6 +481,7 @@ export function AdminCatalogManager() {
                 module.title,
                 ...module.lessons.map((lesson) => `  - ${lesson.title}`),
               ]),
+              lessons: item.modules.flatMap((module) => module.lessons),
             }));
 
   return (
@@ -547,6 +536,9 @@ export function AdminCatalogManager() {
                     <details className="catalog-course-outline">
                       <summary>Read course outline</summary>
                       <pre>{item.outline.join("\n")}</pre>
+                      {item.lessons?.map((lesson) => (
+                        <LessonVideoUpload key={lesson.id} lessonId={lesson.id} title={lesson.title} />
+                      ))}
                     </details>
                   )}
                   <div className="catalog-item-actions">
@@ -589,7 +581,12 @@ export function AdminCatalogManager() {
             )}
           </div>
           <form onSubmit={save} className="catalog-form">
-            {kind === "PRODUCT" && <ProductFields values={values} setField={setField} />}
+            {kind === "PRODUCT" && (
+              <>
+                <ProductFields values={values} setField={setField} />
+                {editingId && <PrivateProductFileUpload productId={editingId} />}
+              </>
+            )}
             {kind === "SERVICE" && <ServiceFields values={values} setField={setField} />}
             {kind === "PRICED_SERVICE" && <PricedServiceFields values={values} setField={setField} />}
             {kind === "COURSE" && (
@@ -732,8 +729,137 @@ function ProductFields({ values, setField }: { values: FormValues; setField: (na
       <TextAreaField label="Short description" name="shortDescription" values={values} setField={setField} rows={2} />
       <TextAreaField label="Description" name="description" values={values} setField={setField} rows={4} />
       <TextAreaField label="Preview image URLs" name="previewImages" values={values} setField={setField} rows={3} hint="One URL per line." />
-      <TextAreaField label="Download files (JSON)" name="files" values={values} setField={setField} rows={5} hint='Array of { "filename", "url", "version", "fileSize", "checksum", "downloadLimit" } objects.' />
     </>
+  );
+}
+
+function PrivateProductFileUpload({ productId }: { productId: string }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  async function upload() {
+    if (!file) return;
+    setBusy(true);
+    setMessage("");
+    setError("");
+    try {
+      const request = {
+        filename: file.name,
+        contentType: file.type || "application/octet-stream",
+        fileSize: file.size,
+      };
+      const ticket = await adminRequest<{
+        objectKey: string;
+        uploadUrl: string;
+        requiredHeaders: Record<string, string>;
+      }>(`commerce/management/products/${encodeURIComponent(productId)}/files/upload-url`, {
+        method: "POST",
+        body: JSON.stringify(request),
+      });
+      const uploadResponse = await fetch(ticket.uploadUrl, {
+        method: "PUT",
+        headers: ticket.requiredHeaders,
+        body: file,
+      });
+      if (!uploadResponse.ok) throw new Error("The private upload did not complete.");
+      await adminRequest(`commerce/management/products/${encodeURIComponent(productId)}/files`, {
+        method: "POST",
+        body: JSON.stringify({ ...request, objectKey: ticket.objectKey, version: "1.0.0" }),
+      });
+      setFile(null);
+      setMessage("Private file uploaded. Customers with a paid purchase can download it from their account.");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "The file could not be uploaded.");
+    } finally {
+      setBusy(false);
+    }
+
+  }
+
+  return (
+    <section className="catalog-private-upload">
+      <h3>Private customer download</h3>
+      <p>Upload a PDF, ZIP, text, CSV, or image file (up to 100 MB). Downloads require a paid purchase.</p>
+      <input
+        aria-label="Product file"
+        type="file"
+        accept=".pdf,.zip,.txt,.csv,.jpg,.jpeg,.png,.webp"
+        onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+      />
+      <button className="admin-secondary-button" type="button" onClick={() => void upload()} disabled={!file || busy}>
+        {busy ? "Uploading…" : "Upload private file"}
+      </button>
+      {message && <p role="status">{message}</p>}
+      {error && <p className="commerce-error" role="alert">{error}</p>}
+    </section>
+  );
+}
+
+function LessonVideoUpload({
+  lessonId,
+  title,
+}: {
+  lessonId: string;
+  title: string;
+}) {
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function upload() {
+    if (!file) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const ticket = await adminRequest<{ uploadUrl: string }>(
+        `learning/lessons/${encodeURIComponent(lessonId)}/video/upload-url`,
+        {
+          method: "POST",
+          body: JSON.stringify({ filename: file.name }),
+        },
+      );
+      const formData = new FormData();
+      formData.append("file", file);
+      const response = await fetch(ticket.uploadUrl, {
+        method: "POST",
+        body: formData,
+      });
+      if (!response.ok) throw new Error("The video upload did not complete.");
+      setFile(null);
+      setMessage("Video uploaded privately.");
+    } catch (requestError) {
+      setMessage(
+        requestError instanceof Error
+          ? requestError.message
+          : "The video could not be uploaded.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="catalog-video-upload">
+      <label>
+        Upload video for {title}
+        <input
+          type="file"
+          accept="video/*"
+          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+        />
+      </label>
+      <button
+        type="button"
+        className="admin-secondary-button"
+        onClick={() => void upload()}
+        disabled={!file || busy}
+      >
+        {busy ? "Uploading…" : "Upload private video"}
+      </button>
+      {message && <small role="status">{message}</small>}
+    </div>
   );
 }
 

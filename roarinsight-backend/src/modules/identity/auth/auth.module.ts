@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
+import { EmailModule } from '../email.module';
 import { RepositoriesModule } from '../repositories.module';
-import { EmailService } from '../services/email.service';
 import { PasswordService } from '../services/password.service';
 import { SessionsService } from '../services/sessions.service';
 import { TokenService } from '../services/token.service';
@@ -16,6 +16,7 @@ import { AuthService } from './auth.service';
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({}),
     RepositoriesModule,
+    EmailModule,
   ],
   controllers: [AuthController],
   providers: [
@@ -23,7 +24,6 @@ import { AuthService } from './auth.service';
     PasswordService,
     TokenService,
     SessionsService,
-    EmailService,
     AccessTokenStrategy,
     RefreshTokensStrategy,
   ],

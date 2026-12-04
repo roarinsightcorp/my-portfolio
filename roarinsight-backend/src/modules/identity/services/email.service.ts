@@ -34,6 +34,39 @@ export class EmailService {
     );
   }
 
+  async sendPaymentLinkEmail(
+    email: string,
+    input: {
+      customerName: string;
+      invoiceNumber: string;
+      currency: 'NGN' | 'USD';
+      amountRemaining: number;
+      paymentUrl: string;
+      expiresAt: Date;
+    },
+  ): Promise<void> {
+    const amount = new Intl.NumberFormat(
+      input.currency === 'NGN' ? 'en-NG' : 'en-US',
+      {
+        style: 'currency',
+        currency: input.currency,
+        maximumFractionDigits: 0,
+      },
+    ).format(input.amountRemaining);
+    const paymentUrl = this.escapeHtml(input.paymentUrl);
+    const expiresAt = input.expiresAt.toLocaleDateString('en-GB', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
+
+    await this.sendEmail(
+      email,
+      `Payment link for invoice ${input.invoiceNumber}`,
+      `<p>Hello ${this.escapeHtml(input.customerName)},</p><p>A secure payment link is ready for invoice <strong>${this.escapeHtml(input.invoiceNumber)}</strong>.</p><p>Outstanding balance: <strong>${amount} (${input.currency})</strong></p><p><a href="${paymentUrl}">Review and pay invoice</a></p><p>If the button does not work, copy this link into your browser:<br><a href="${paymentUrl}">${paymentUrl}</a></p><p>This link expires on ${expiresAt}. If you have already paid, you can ignore this email.</p>`,
+    );
+  }
+
   async sendTransactionalEmail(
     email: string,
     subject: string,

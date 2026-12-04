@@ -1,0 +1,53 @@
+Roles: {
+    Administrator,
+    Instructor,
+    Author,
+    Student,
+    Customer,
+    Moderator,
+    Support,
+},
+
+Records: {
+    users.read
+    users.create
+    users.update
+    users.delete
+
+    products.read
+    products.create
+    products.update
+    products.delete
+
+    articles.create
+    articles.update
+    articles.publish
+    articles.delete
+
+    orders.read
+    orders.manage
+
+    courses.create
+    courses.update
+    courses.delete
+
+    media.upload
+
+    reports.view
+}
+
+RolePermissions: {
+    Administrator: [
+        ├── users.read
+        ├── users.create
+        ├── users.update
+        ├── users.delete
+        ├── products.create
+        ├── products.delete
+        ├── reports.view
+        └── ...
+    Author
+        │
+        ├── articles.create
+        ├── articles.update
+        └── articles.publish

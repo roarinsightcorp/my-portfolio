@@ -73,6 +73,41 @@ const services = [
   },
 ];
 
+const serviceMarks = ["<>", "↗", "AI", "↻", "◈", "▥", "⌘", "✳"];
+const serviceTracks = [
+  "BUILD",
+  "CONNECT",
+  "INTELLIGENCE",
+  "AUTOMATE",
+  "PROTECT",
+  "UNDERSTAND",
+  "ENABLE",
+  "TEACH",
+];
+
+const deliverySteps = [
+  {
+    number: "01",
+    title: "Understand",
+    description: "We listen, map the real challenge, and agree on what success means.",
+  },
+  {
+    number: "02",
+    title: "Shape",
+    description: "We research options and design a solution that fits your people and process.",
+  },
+  {
+    number: "03",
+    title: "Build",
+    description: "We develop, test, and refine with clear communication along the way.",
+  },
+  {
+    number: "04",
+    title: "Keep improving",
+    description: "We launch with care and help your solution adapt as you grow.",
+  },
+];
+
 const serviceCatalogSchema = {
   "@context": "https://schema.org",
   "@type": "ItemList",
@@ -95,7 +130,7 @@ const serviceCatalogSchema = {
 
 export default function ServicesPage() {
   return (
-    <main className="commerce-page">
+    <main className="services-page">
       <header className="commerce-header">
         <Link href="/" className="commerce-brand">
           RoarInsightCorp<span>BUILD THE FUTURE</span>
@@ -105,54 +140,152 @@ export default function ServicesPage() {
           <Link href="/services">Services</Link>
           <Link href="/shop">Digital shop</Link>
           <Link href="/academy">Future Tech Academy</Link>
+          <Link className="services-nav-cta" href="/#configure">Start a project <span aria-hidden="true">↗</span></Link>
         </nav>
       </header>
-      <section className="commerce-shell">
-        <p className="commerce-eyebrow">TECHNOLOGY WITH PURPOSE</p>
-        <h1 className="commerce-title">
-          Practical technology services for real-world problems.
-        </h1>
-        <p className="commerce-toolbar">
-          RoarInsightCorp works with businesses, organizations, entrepreneurs,
-          institutions and individuals to make technology practical and
-          transformative. We begin with the problem, then shape an appropriate
-          solution that can grow with the people who use it.
-        </p>
-        <div className="commerce-product-grid">
-          {services.map((service, index) => (
-            <article className="commerce-product-card" key={service.title}>
-              <div className="commerce-product-copy">
-                <span className="commerce-product-category">
-                  SERVICE {String(index + 1).padStart(2, "0")}
-                </span>
-                <h2>{service.title}</h2>
-                <p>{service.description}</p>
-                <p>
-                  <strong>Examples:</strong> {service.examples}
-                </p>
+      <section className="services-hero">
+        <div className="services-hero-inner">
+          <div className="services-hero-copy">
+            <p className="services-overline"><span /> TECHNOLOGY WITH PURPOSE</p>
+            <h1>Make technology <em>work for you.</em></h1>
+            <p className="services-hero-lede">
+              We turn real-world challenges into thoughtful software, useful AI,
+              connected workflows, and practical learning.
+            </p>
+            <div className="services-hero-actions">
+              <Link className="services-button-primary" href="/#configure">
+                Let&apos;s shape your solution <span aria-hidden="true">↗</span>
+              </Link>
+              <Link className="services-button-quiet" href="#capabilities">
+                Explore what we do <span aria-hidden="true">↓</span>
+              </Link>
+            </div>
+            <div className="services-audience" aria-label="Who we work with">
+              <span>For the people doing the work</span>
+              <strong>Businesses</strong>
+              <i aria-hidden="true" />
+              <strong>Organizations</strong>
+              <i aria-hidden="true" />
+              <strong>Growing ideas</strong>
+            </div>
+          </div>
+          <div className="services-hero-visual" aria-hidden="true">
+            <div className="services-visual-card">
+              <div className="services-visual-top">
+                <span>ROARINSIGHT / STUDIO</span>
+                <span className="services-live"><i /> IN PROGRESS</span>
               </div>
-            </article>
-          ))}
+              <div className="services-visual-center">
+                <div className="services-visual-orb">R<span>↗</span></div>
+                <div>
+                  <small>START WITH THE WHY</small>
+                  <strong>A real challenge.<br />A practical way forward.</strong>
+                </div>
+              </div>
+              <div className="services-visual-flow">
+                {deliverySteps.slice(0, 3).map((step) => (
+                  <div key={step.number}>
+                    <span>{step.number}</span>
+                    <strong>{step.title}</strong>
+                    <i aria-hidden="true" />
+                  </div>
+                ))}
+              </div>
+              <div className="services-visual-bottom">
+                PEOPLE <span>×</span> PROCESS <span>×</span> TECHNOLOGY
+              </div>
+            </div>
+            <span className="services-visual-stamp">BUILT AROUND YOU</span>
+          </div>
         </div>
-        <section aria-labelledby="service-process-title">
-          <p className="commerce-eyebrow">FROM PROBLEM TO WORKING SOLUTION</p>
-          <h2 id="service-process-title" className="commerce-title">
-            A considered process, from discovery to ongoing improvement.
-          </h2>
-          <p>
-            Our approach moves through discovery, research and analysis,
-            strategy, design, development, testing, deployment, and support.
-            The scope is shaped around each client&apos;s requirements.
-          </p>
-        </section>
-        <p>
-          <Link className="commerce-button" href="/#configure">
-            Discuss a project
-          </Link>{" "}
-          <Link className="commerce-text-link" href="/academy">
-            Explore Future Tech Academy
-          </Link>
-        </p>
+      </section>
+
+      <section className="services-capabilities" id="capabilities">
+        <div className="services-content-shell">
+          <div className="services-section-heading">
+            <div>
+              <p className="services-section-kicker">ONE PRACTICAL PARTNER</p>
+              <h2>What can we help you <em>make possible?</em></h2>
+            </div>
+            <p>
+              Start with the problem. We&apos;ll bring the right mix of people,
+              technology, and care to solve it.
+            </p>
+          </div>
+          <div className="services-capability-grid">
+            {services.map((service, index) => (
+              <article
+                className={`services-capability-card services-capability-card-${index + 1}`}
+                key={service.title}
+              >
+                <div className="services-card-art" aria-hidden="true">
+                  <span>CAPABILITY / {String(index + 1).padStart(2, "0")}</span>
+                  <strong>{serviceMarks[index]}</strong>
+                  <i />
+                </div>
+                <div className="services-card-copy">
+                  <div className="services-card-track">
+                    <span>{String(index + 1).padStart(2, "0")}</span>
+                    {serviceTracks[index]}
+                  </div>
+                  <h3>{service.title}</h3>
+                  <p>{service.description}</p>
+                  <details className="services-examples">
+                    <summary>What this can include</summary>
+                    <p>{service.examples}</p>
+                  </details>
+                </div>
+                <Link
+                  className="services-card-link"
+                  href="/#configure"
+                  aria-label={`Discuss ${service.title}`}
+                >
+                  Explore this capability <span aria-hidden="true">↗</span>
+                </Link>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="services-process" aria-labelledby="service-process-title">
+        <div className="services-content-shell">
+          <div className="services-process-heading">
+            <p className="services-section-kicker">FROM PROBLEM TO PROGRESS</p>
+            <h2 id="service-process-title">A clear path. <em>No guesswork.</em></h2>
+            <p>
+              The work is shaped around your goals, your team, and the people
+              who will use what we build.
+            </p>
+          </div>
+          <ol className="services-process-steps">
+            {deliverySteps.map((step) => (
+              <li key={step.number}>
+                <span>{step.number}</span>
+                <h3>{step.title}</h3>
+                <p>{step.description}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="services-final-cta">
+        <div className="services-content-shell services-final-cta-inner">
+          <div>
+            <p className="services-section-kicker">YOUR NEXT STEP STARTS HERE</p>
+            <h2>Have a challenge in mind?</h2>
+            <p>Tell us what you&apos;re working through. We&apos;ll help you find a practical place to begin.</p>
+          </div>
+          <div className="services-final-actions">
+            <Link className="services-button-primary" href="/#configure">
+              Talk through your idea <span aria-hidden="true">↗</span>
+            </Link>
+            <Link className="services-button-quiet" href="/academy">
+              Meet the Future Tech Academy
+            </Link>
+          </div>
+        </div>
       </section>
       <script
         type="application/ld+json"

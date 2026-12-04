@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import {
   BadRequestException,
   ForbiddenException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { createHash } from 'crypto';
@@ -11,6 +12,7 @@ import {
   PaymentStatus,
 } from '../../../generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
+import { EmailService } from '../identity/services/email.service';
 import { PaymentGatewayClient } from './gateways/payment-gateway.client';
 import { PaymentsService } from './payments.service';
 
@@ -50,6 +52,10 @@ describe('PaymentsService', () => {
     verifyPaystackSignature: jest.Mock;
     verify: jest.Mock;
     initialize: jest.Mock;
+  };
+  let emailService: {
+    assertConfigured: jest.Mock;
+    sendPaymentLinkEmail: jest.Mock;
   };
 
   beforeEach(() => {
@@ -116,6 +122,7 @@ describe('PaymentsService', () => {
           orderId: null,
           status: 'ISSUED',
           currency: Currency.NGN,
+          invoiceNumber: 'RIC-INV-1',
           clientEmail: 'customer@example.com',
           clientName: 'Customer',
         })),
@@ -129,10 +136,15 @@ describe('PaymentsService', () => {
       verify: jest.fn(),
       initialize: jest.fn(),
     };
+    emailService = {
+      assertConfigured: jest.fn(),
+      sendPaymentLinkEmail: jest.fn().mockResolvedValue(undefined),
+    };
     service = new PaymentsService(
       prisma as unknown as PrismaService,
       gateway as unknown as PaymentGatewayClient,
-      { get: jest.fn().mockReturnValue('http://localhost:3000') } as unknown as ConfigService,
+      { get: jest.fn().mockReturnValue('http://localhost:3010') } as unknown as ConfigService,
+      emailService as unknown as EmailService,
     );
   });
 
@@ -234,6 +246,29 @@ describe('PaymentsService', () => {
     );
     expect(updateData.paymentTokenHash).not.toBe(token);
     expect(updateData.paymentTokenExpiresAt.getTime()).toBeGreaterThan(Date.now());
+    expect(result.paymentUrl).toMatch(/^http:\/\/localhost:3010\/pay\/[a-f0-9]{64}$/);
+    expect(result.emailSentTo).toBe('customer@example.com');
+    expect(emailService.sendPaymentLinkEmail).toHaveBeenCalledWith(
+      'customer@example.com',
+      expect.objectContaining({
+        customerName: 'Customer',
+        invoiceNumber: 'RIC-INV-1',
+        paymentUrl: result.paymentUrl,
+        amountRemaining: 12500,
+      }),
+    );
+  });
+
+  it('does not create a payment link when email delivery is not configured', async () => {
+    emailService.assertConfigured.mockImplementation(() => {
+      throw new ServiceUnavailableException('Email delivery is not configured.');
+    });
+
+    await expect(
+      service.createPaymentLink('invoice-1'),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(prisma.invoice.update).not.toHaveBeenCalled();
+    expect(emailService.sendPaymentLinkEmail).not.toHaveBeenCalled();
   });
 
   it('initializes hosted Paystack checkout for a valid invoice link', async () => {
@@ -267,7 +302,7 @@ describe('PaymentsService', () => {
     expect(gateway.initialize).toHaveBeenCalledWith(
       PaymentProvider.PAYSTACK,
       expect.objectContaining({
-        callbackUrl: `http://localhost:3000/pay/${token}`,
+        callbackUrl: `http://localhost:3010/pay/${token}`,
       }),
     );
     expect(prisma.payment.create).toHaveBeenCalledWith(

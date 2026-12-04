@@ -19,7 +19,10 @@ describe('LearningService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new LearningService(mockPrisma as unknown as PrismaService);
+    service = new LearningService(
+      mockPrisma as unknown as PrismaService,
+      {} as never,
+    );
   });
 
   it('scores quiz attempts accurately and marks pass/fail', async () => {

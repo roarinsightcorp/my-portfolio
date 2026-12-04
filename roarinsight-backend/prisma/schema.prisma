@@ -911,7 +911,8 @@ model ProductFile {
   productId     String
   product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   filename      String
-  url           String
+  url           String?
+  objectKey     String?  @unique
   version       String   @default("1.0.0")
   fileSize      Int      @default(0)
   checksum      String?
@@ -1139,6 +1140,7 @@ model Lesson {
   contentType     LessonContentType @default(ARTICLE)
   content         String?           @db.Text
   videoUrl        String?
+  streamVideoUid  String?           @unique
   durationMinutes Int               @default(15)
   isFreePreview   Boolean           @default(false)
   sortOrder       Int               @default(0)

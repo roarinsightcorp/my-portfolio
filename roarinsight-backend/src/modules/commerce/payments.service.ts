@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -18,6 +19,7 @@ import {
   buildPaginationMeta,
 } from '../../common/dto/pagination-query.dto';
 import { PrismaService } from '../../database/prisma.service';
+import { EmailService } from '../identity/services/email.service';
 import {
   AdminPaymentQueryDto,
   InitializePaymentDto,
@@ -36,6 +38,7 @@ export class PaymentsService {
     private readonly prisma: PrismaService,
     private readonly gatewayClient: PaymentGatewayClient,
     private readonly configService: ConfigService,
+    private readonly emailService: EmailService,
   ) {}
 
   async listPayments(query: AdminPaymentQueryDto) {
@@ -116,6 +119,12 @@ export class PaymentsService {
 
     const token = randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + PAYMENT_LINK_TTL_MS);
+    const paymentUrl = new URL(
+      `/pay/${token}`,
+      this.getFrontendOrigin(),
+    ).toString();
+    this.emailService.assertConfigured();
+
     await this.prisma.invoice.update({
       where: { id: invoice.id },
       data: {
@@ -124,13 +133,20 @@ export class PaymentsService {
       },
     });
 
-    const frontendUrl =
-      this.configService.get<string>('app.frontendUrl') ??
-      'http://localhost:3000';
+    await this.emailService.sendPaymentLinkEmail(invoice.clientEmail, {
+      customerName: invoice.clientName,
+      invoiceNumber: invoice.invoiceNumber,
+      currency: invoice.currency,
+      amountRemaining: invoice.amountDue - invoice.amountPaid,
+      paymentUrl,
+      expiresAt,
+    });
+
     return {
       invoiceNumber: invoice.invoiceNumber,
-      paymentUrl: `${frontendUrl.replace(/\/+$/, '')}/pay/${token}`,
+      paymentUrl,
       expiresAt,
+      emailSentTo: invoice.clientEmail,
     };
   }
 
@@ -159,13 +175,10 @@ export class PaymentsService {
       throw new BadRequestException('This invoice has no remaining balance.');
     }
 
-    const frontendUrl =
-      this.configService.get<string>('app.frontendUrl') ??
-      'http://localhost:3000';
     const payment = await this.initializePayment(null, {
       invoiceId: invoice.id,
       provider: PaymentProvider.PAYSTACK,
-      callbackUrl: `${frontendUrl.replace(/\/+$/, '')}/pay/${token}`,
+      callbackUrl: new URL(`/pay/${token}`, this.getFrontendOrigin()).toString(),
     });
     return {
       reference: payment.reference,
@@ -561,5 +574,32 @@ export class PaymentsService {
       throw new NotFoundException('Payment link not found or expired.');
     }
     return invoice;
+  }
+
+  private getFrontendOrigin(): string {
+    const configuredUrl = this.configService.get<string>('app.frontendUrl');
+    let frontendUrl: URL;
+    try {
+      if (!configuredUrl) throw new Error('Missing frontend URL.');
+      frontendUrl = new URL(configuredUrl);
+    } catch {
+      throw new ServiceUnavailableException(
+        'FRONTEND_URL must be configured as the public frontend origin.',
+      );
+    }
+
+    if (
+      !['http:', 'https:'].includes(frontendUrl.protocol) ||
+      frontendUrl.username ||
+      frontendUrl.password ||
+      (this.configService.get<string>('app.environment') === 'production' &&
+        frontendUrl.protocol !== 'https:')
+    ) {
+      throw new ServiceUnavailableException(
+        'FRONTEND_URL must be a valid HTTPS origin in production.',
+      );
+    }
+
+    return frontendUrl.origin;
   }
 }
