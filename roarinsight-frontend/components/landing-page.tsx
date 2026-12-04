@@ -200,7 +200,6 @@ export function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [expandedCardText, setExpandedCardText] = useState<string | null>(null);
-  const [activeProjectIndex, setActiveProjectIndex] = useState(0);
   const [configMode, setConfigMode] = useState<"solutions" | "features">(
     "solutions",
   );
@@ -465,10 +464,6 @@ export function LandingPage() {
 
   const company = siteData?.company;
   const featuredProjects = (siteData?.projects ?? []).slice(0, 4);
-  const safeActiveProjectIndex = Math.min(
-    activeProjectIndex,
-    Math.max(0, featuredProjects.length - 1),
-  );
   const phone = company?.whatsapp || company?.phone || "+234 907 573 4956";
   const phoneDigits = phone.replace(/[^\d+]/g, "");
   const email = company?.email || "roarinsight.corp@gmail.com";
@@ -615,44 +610,6 @@ export function LandingPage() {
           ) : siteData?.services.length ? (
             <StackedFeatureTabs services={siteData.services} />
           ) : null}
-          {siteData && siteData.services.length > 5 && (
-            <div className="mt-8 border-t border-[#123c32]/10 pt-5">
-              <p className="mb-3 text-[9px] font-semibold uppercase tracking-[.14em] text-[#587167]">
-                More of what we do
-              </p>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {siteData.services.slice(5).map((service) => (
-                  <details
-                    className="rounded-xl border border-white/80 bg-white/55 p-4 open:bg-white"
-                    key={service.slug}
-                  >
-                    <CatalogViewTracker
-                      entityType="ServiceOffering"
-                      entityId={service.id}
-                      eventType="SERVICE_VIEW"
-                    />
-                    <summary className="cursor-pointer list-none text-sm font-bold text-[#173c32]">
-                      <span className="mr-2 text-[9px] font-medium uppercase tracking-[.1em] text-[#8a6852]">
-                        {service.domain}
-                      </span>
-                      {service.title}
-                      <span className="float-right text-[#b65f3a]" aria-hidden="true">+</span>
-                    </summary>
-                    <p className="mb-0 mt-3 text-xs leading-relaxed text-[#5f7067]">
-                      {service.shortSummary}
-                    </p>
-                    {service.deliverables.length > 0 && (
-                      <ul className="mb-0 mt-3 list-disc space-y-1 pl-4 text-[10px] text-[#68786f]">
-                        {service.deliverables.slice(0, 3).map((deliverable) => (
-                          <li key={deliverable}>{deliverable}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </details>
-                ))}
-              </div>
-            </div>
-          )}
           {siteData?.services.length === 0 && !loading && (
             <p className="empty-note">No published services are available yet.</p>
           )}
@@ -668,16 +625,10 @@ export function LandingPage() {
             </div>
             <p>Research, operational builds and completed work—clearly distinguished, with no inflated promises.</p>
           </div>
-          <div className="project-grid homepage-project-stack">
-            {featuredProjects.map((project, index) => {
-              const isActive = index === safeActiveProjectIndex;
-              const stackDepth = Math.abs(index - safeActiveProjectIndex);
-
-              return (
+          <div className="project-grid">
+            {featuredProjects.map((project, index) => (
                 <article
-                  className={`project-card project-card-${index + 1}${isActive ? " project-card-active" : ""}${expandedCardText === `project:${project.slug}` ? " text-expanded" : ""}`}
-                  data-active={isActive}
-                  data-stack-depth={stackDepth}
+                  className={`project-card project-card-${index + 1}${expandedCardText === `project:${project.slug}` ? " text-expanded" : ""}`}
                   key={project.slug}
                 >
                   <div className={`project-art project-art-${index + 1}`}>
@@ -734,42 +685,8 @@ export function LandingPage() {
                     <div className="stack-tags">{project.stack.slice(0, 4).map((item) => <span key={item}>{item}</span>)}</div>
                   </div>
                 </article>
-              );
-            })}
+            ))}
           </div>
-          {featuredProjects.length > 1 && (
-            <div
-              aria-label="Navigate selected work"
-              className="project-deck-controls"
-              role="group"
-            >
-              <button
-                aria-label="Previous project"
-                onClick={() =>
-                  setActiveProjectIndex((current) =>
-                    current === 0 ? featuredProjects.length - 1 : current - 1,
-                  )
-                }
-                type="button"
-              >
-                <span aria-hidden="true">←</span> Previous
-              </button>
-              <span aria-live="polite">
-                {safeActiveProjectIndex + 1} / {featuredProjects.length}
-              </span>
-              <button
-                aria-label="Next project"
-                onClick={() =>
-                  setActiveProjectIndex((current) =>
-                    current === featuredProjects.length - 1 ? 0 : current + 1,
-                  )
-                }
-                type="button"
-              >
-                Next <span aria-hidden="true">→</span>
-              </button>
-            </div>
-          )}
           {siteData && siteData.projects.length === 0 && (
             <p className="empty-note">No featured projects are published yet.</p>
           )}

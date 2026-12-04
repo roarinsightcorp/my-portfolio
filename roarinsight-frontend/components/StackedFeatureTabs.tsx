@@ -1,12 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-  type Variants,
-} from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import type { Service } from "@/lib/api";
 import { CatalogViewTracker } from "@/components/catalog-view-tracker";
 
@@ -109,22 +103,6 @@ const featureThemes: readonly FeatureTheme[] = [
 ];
 
 const spring = { type: "spring", stiffness: 300, damping: 30 } as const;
-
-const contentVariants: Variants = {
-  hidden: { opacity: 0, height: 0, y: 12 },
-  visible: {
-    opacity: 1,
-    height: "auto",
-    y: 0,
-    transition: { opacity: { duration: 0.2 }, height: spring, y: spring },
-  },
-  exit: {
-    opacity: 0,
-    height: 0,
-    y: -8,
-    transition: { opacity: { duration: 0.15 }, height: spring, y: spring },
-  },
-};
 
 function FeatureGlyph({ icon, size = 21 }: { icon: FeatureIcon; size?: number }) {
   const drawings: Record<FeatureIcon, React.ReactNode> = {
@@ -271,288 +249,76 @@ function FeaturePreview({
 
 export function StackedFeatureTabs({ services }: StackedFeatureTabsProps) {
   const reducedMotion = useReducedMotion();
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const featuredServices = services.slice(0, featureThemes.length);
-  const [activeIndex, setActiveIndex] = useState(featureThemes.length - 1);
-  const [desktopLayout, setDesktopLayout] = useState(false);
-  const safeActiveIndex = Math.min(activeIndex, featuredServices.length - 1);
-  const activeService = featuredServices[safeActiveIndex];
-
-  useEffect(() => {
-    const breakpoint = window.matchMedia("(min-width: 768px)");
-    const updateLayout = () => setDesktopLayout(breakpoint.matches);
-    updateLayout();
-    breakpoint.addEventListener("change", updateLayout);
-    return () => breakpoint.removeEventListener("change", updateLayout);
-  }, []);
-
-  const stackOrder = useMemo(() => {
-    if (!activeService) return [];
-    return [
-      ...featuredServices
-        .slice(0, safeActiveIndex)
-        .map((service, index) => ({ service, index: index }))
-        .reverse(),
-      { service: activeService, index: safeActiveIndex },
-      ...featuredServices
-        .slice(safeActiveIndex + 1)
-        .map((service, index) => ({
-          service,
-          index: safeActiveIndex + 1 + index,
-        })),
-    ];
-  }, [activeService, featuredServices, safeActiveIndex]);
-
-  if (!featuredServices.length) return null;
-
-  function activateTab(index: number) {
-    setActiveIndex(index);
-    tabRefs.current[index]?.focus();
-  }
-
-  function onTabKeyDown(
-    event: React.KeyboardEvent<HTMLButtonElement>,
-    index: number,
-  ) {
-    const lastIndex = featuredServices.length - 1;
-    let nextIndex: number | null = null;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-      nextIndex = index === lastIndex ? 0 : index + 1;
-    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-      nextIndex = index === 0 ? lastIndex : index - 1;
-    } else if (event.key === "Home") {
-      nextIndex = 0;
-    } else if (event.key === "End") {
-      nextIndex = lastIndex;
-    }
-
-    if (nextIndex !== null) {
-      event.preventDefault();
-      activateTab(nextIndex);
-    }
-  }
+  if (!services.length) return null;
 
   return (
-    <div className="grid items-start gap-5 md:grid-cols-[210px_minmax(0,1fr)] md:gap-7 lg:grid-cols-[225px_minmax(0,1fr)] lg:gap-10">
-      <div
-        className="homepage-feature-tabs flex min-w-0 snap-x gap-2 overflow-x-auto pb-2 md:flex-col md:gap-2 md:overflow-visible md:pb-0"
-        role="tablist"
-        aria-label="What we do"
-        aria-orientation={desktopLayout ? "vertical" : "horizontal"}
-      >
-        {featuredServices.map((service, index) => {
-          const theme = featureThemes[index];
-          const isActive = index === safeActiveIndex;
-          return (
-            <button
-              aria-controls="what-we-do-panel"
-              aria-selected={isActive}
-              className={`flex min-h-11 shrink-0 snap-start items-center gap-2.5 rounded-full border border-transparent px-3 py-2 text-left text-[11px] font-semibold transition-colors md:w-full md:px-3.5 md:text-xs ${
-                isActive
-                  ? "bg-white text-[#123c32] shadow-[0_8px_24px_rgba(21,62,47,.11)]"
-                  : "text-[#123c32]/80 hover:border-white/70 hover:bg-white/50"
-              }`}
-              id={`what-we-do-tab-${index}`}
-              key={service.slug}
-              onClick={() => setActiveIndex(index)}
-              onKeyDown={(event) => onTabKeyDown(event, index)}
-              ref={(element) => {
-                tabRefs.current[index] = element;
-              }}
-              role="tab"
-              tabIndex={isActive ? 0 : -1}
-              type="button"
-            >
-              <span
-                className={`homepage-feature-icon grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br text-white shadow-sm ${theme.gradient}`}
-              >
-                <FeatureGlyph icon={theme.icon} size={16} />
-              </span>
-              <span className="max-w-40 truncate">{service.title}</span>
-            </button>
-          );
-        })}
-      </div>
+    <div className="homepage-feature-grid grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2">
+      {services.map((service, index) => {
+        const theme = featureThemes[index % featureThemes.length];
 
-      <div
-        aria-labelledby={`what-we-do-tab-${safeActiveIndex}`}
-        className="min-w-0"
-        id="what-we-do-panel"
-        role="tabpanel"
-        tabIndex={0}
-      >
-        <div className="homepage-feature-stack flex min-w-0 flex-col items-center">
-          {stackOrder.map(({ service, index }, position) => {
-            const isActive = index === safeActiveIndex;
-            const theme = featureThemes[index];
-            const distance = Math.abs(index - safeActiveIndex);
-            const width = isActive ? "100%" : `${Math.max(80, 100 - distance * 5)}%`;
-            const mobileOffset = isActive
-              ? 0
-              : (distance % 2 === 1 ? -1 : 1) * (22 + distance * 8);
-
-            return (
-              <motion.article
-                animate={{
-                  opacity: 1,
-                  y: desktopLayout ? 0 : mobileOffset,
-                  scale: desktopLayout || isActive ? 1 : 1 - distance * 0.02,
-                }}
-                aria-hidden={desktopLayout ? undefined : !isActive}
-                className={`homepage-feature-card relative w-full overflow-hidden rounded-[1.45rem] border border-white/20 bg-gradient-to-br ${theme.gradient} ${
-                  position > 0 ? "-mt-4 sm:-mt-5" : ""
-                }`}
-                initial={reducedMotion ? false : { opacity: 0, y: 12 }}
-                key={service.slug}
-                layout="position"
-                style={{
-                  width: desktopLayout ? width : "100%",
-                  zIndex: desktopLayout
-                    ? position + 1
-                    : isActive
-                      ? featuredServices.length + 10
-                      : featuredServices.length - distance,
-                  transition: reducedMotion ? "none" : "width 360ms ease",
-                }}
-                transition={reducedMotion ? { duration: 0 } : spring}
-              >
-                <CatalogViewTracker
-                  entityType="ServiceOffering"
-                  entityId={service.id}
-                  eventType="SERVICE_VIEW"
-                />
-                <AnimatePresence initial={false} mode="wait">
-                  {isActive ? (
-                    <motion.div
-                      animate="visible"
-                      className="homepage-feature-content grid min-h-[370px] items-center gap-7 p-5 text-white sm:min-h-[400px] sm:p-8 md:min-h-[430px] md:grid-cols-[1fr_.95fr] md:gap-8 md:p-10 lg:p-12"
-                      exit="exit"
-                      id={`what-we-do-content-${index}`}
-                      initial="hidden"
-                      key="active"
-                      role="group"
-                      transition={reducedMotion ? { duration: 0 } : spring}
-                      variants={contentVariants}
-                    >
-                    <motion.div
-                      className="relative z-10 flex min-w-0 flex-col items-start"
-                      variants={contentVariants}
-                    >
-                      <span className="homepage-feature-domain mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[.13em] text-white/85">
-                        <FeatureGlyph icon={theme.icon} size={15} />
-                        {service.domain}
-                      </span>
-                      <span className="homepage-feature-badge text-[9px] font-semibold uppercase tracking-[.16em] text-white/65">
-                        {theme.badge}
-                      </span>
-                      <h3 className="mb-0 mt-2 max-w-xl text-[clamp(1.75rem,4vw,3.35rem)] font-extrabold leading-[1.03] tracking-[-.055em]">
-                        {service.title}
-                      </h3>
-                      <p className="mb-0 mt-4 max-w-xl text-sm leading-relaxed text-white/80 sm:text-[15px]">
-                        {service.shortSummary}
-                      </p>
-                      {service.deliverables.length > 0 && (
-                        <div className="mt-5 flex flex-wrap gap-2">
-                          {service.deliverables.slice(0, 3).map((deliverable) => (
-                            <span
-                              className="homepage-feature-deliverable rounded-full border border-white/20 bg-black/10 px-3 py-1.5 text-[9px] font-medium text-white/85 sm:text-[10px]"
-                              key={deliverable}
-                            >
-                              {deliverable}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      <a
-                        className="homepage-feature-action mt-7 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-[#153e31] shadow-lg transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
-                        href="#configure"
+        return (
+          <motion.article
+            animate={{ opacity: 1, y: 0 }}
+            className={`homepage-feature-card relative h-full overflow-hidden rounded-[1.45rem] border border-white/20 bg-gradient-to-br ${theme.gradient}`}
+            initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+            key={service.slug}
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : { ...spring, delay: index * 0.04 }
+            }
+          >
+            <CatalogViewTracker
+              entityType="ServiceOffering"
+              entityId={service.id}
+              eventType="SERVICE_VIEW"
+            />
+            <div className="homepage-feature-content grid min-h-[370px] items-center gap-7 p-5 text-white sm:p-8 xl:grid-cols-[1fr_.95fr] xl:gap-8 xl:p-10">
+              <div className="relative z-10 flex min-w-0 flex-col items-start">
+                <span className="homepage-feature-domain mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[.13em] text-white/85">
+                  <FeatureGlyph icon={theme.icon} size={15} />
+                  {service.domain}
+                </span>
+                <span className="homepage-feature-badge text-[9px] font-semibold uppercase tracking-[.16em] text-white/65">
+                  {theme.badge}
+                </span>
+                <h3 className="mb-0 mt-2 max-w-xl text-[clamp(1.75rem,4vw,3.35rem)] font-extrabold leading-[1.03] tracking-[-.055em]">
+                  {service.title}
+                </h3>
+                <p className="mb-0 mt-4 max-w-xl text-sm leading-relaxed text-white/80 sm:text-[15px]">
+                  {service.shortSummary}
+                </p>
+                {service.deliverables.length > 0 && (
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    {service.deliverables.slice(0, 3).map((deliverable) => (
+                      <span
+                        className="homepage-feature-deliverable rounded-full border border-white/20 bg-black/10 px-3 py-1.5 text-[9px] font-medium text-white/85 sm:text-[10px]"
+                        key={deliverable}
                       >
-                        Explore {service.title}
-                        <span aria-hidden="true">↗</span>
-                      </a>
-                    </motion.div>
+                        {deliverable}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <a
+                  className="homepage-feature-action mt-7 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-[#153e31] shadow-lg transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
+                  href="#configure"
+                >
+                  Explore {service.title}
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </div>
 
-                    <motion.div
-                      className="relative z-10 w-full py-3 md:py-0"
-                      initial={reducedMotion ? false : { opacity: 0, scale: 0.97 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={
-                        reducedMotion
-                          ? { duration: 0 }
-                          : { ...spring, delay: 0.08 }
-                      }
-                    >
-                      <FeaturePreview feature={service} theme={theme} />
-                      <p className="homepage-feature-evidence mb-0 mt-4 text-center text-[9px] font-medium uppercase tracking-[.15em] text-white/65">
-                        {service.evidenceLevel.replaceAll("_", " ")}
-                      </p>
-                    </motion.div>
-                    </motion.div>
-                  ) : (
-                    <motion.button
-                      aria-label={`Show ${service.title}: ${service.shortSummary}`}
-                      className="homepage-feature-card-toggle flex min-h-[112px] w-full flex-col items-stretch justify-center gap-2.5 px-5 py-4 text-left text-white sm:px-6"
-                      exit={{ opacity: 0, height: 0 }}
-                      key="collapsed"
-                      onClick={() => setActiveIndex(index)}
-                      tabIndex={-1}
-                      type="button"
-                    >
-                      <span className="flex min-w-0 items-center justify-between gap-3">
-                        <span className="min-w-0 truncate text-sm font-bold text-white sm:text-base">
-                          {service.title}
-                        </span>
-                        <span
-                          className={`homepage-feature-icon grid size-9 shrink-0 place-items-center rounded-full ${theme.badgeColor}`}
-                        >
-                          <FeatureGlyph icon={theme.icon} size={17} />
-                        </span>
-                      </span>
-                      <span className="homepage-feature-card-summary line-clamp-2 block text-xs leading-relaxed text-white/75">
-                        {service.shortSummary}
-                      </span>
-                    </motion.button>
-                  )}
-                </AnimatePresence>
-              </motion.article>
-            );
-          })}
-        </div>
-        <div
-          aria-label="Navigate capabilities"
-          className="homepage-feature-mobile-controls"
-          role="group"
-        >
-          <button
-            aria-label="Previous capability"
-            onClick={() =>
-              setActiveIndex((current) =>
-                current === 0 ? featuredServices.length - 1 : current - 1,
-              )
-            }
-            type="button"
-          >
-            <span aria-hidden="true">←</span> Previous
-          </button>
-          <span aria-live="polite">
-            {safeActiveIndex + 1} / {featuredServices.length}
-          </span>
-          <button
-            aria-label="Next capability"
-            onClick={() =>
-              setActiveIndex((current) =>
-                current === featuredServices.length - 1 ? 0 : current + 1,
-              )
-            }
-            type="button"
-          >
-            Next <span aria-hidden="true">→</span>
-          </button>
-        </div>
-        <p className="homepage-feature-hint mb-0 mt-4 px-1 text-center text-[9px] font-medium uppercase tracking-[.13em] text-[#587167] md:text-right">
-          Select a capability to explore it
-        </p>
-      </div>
+              <div className="relative z-10 w-full py-3 xl:py-0">
+                <FeaturePreview feature={service} theme={theme} />
+                <p className="homepage-feature-evidence mb-0 mt-4 text-center text-[9px] font-medium uppercase tracking-[.15em] text-white/65">
+                  {service.evidenceLevel.replaceAll("_", " ")}
+                </p>
+              </div>
+            </div>
+          </motion.article>
+        );
+      })}
     </div>
   );
 }
