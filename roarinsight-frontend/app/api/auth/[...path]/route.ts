@@ -483,12 +483,35 @@ function isAllowedCommerceRoute(method: string, route: string): boolean {
   );
 }
 
-async function commerceProxy(
+function isAllowedProtectedRoute(method: string, route: string): boolean {
+  if (route.startsWith("commerce/")) {
+    return isAllowedCommerceRoute(method, route);
+  }
+  if (method === "GET") {
+    return (
+      route === "users/me" ||
+      route === "learning/enrollments/mine" ||
+      /^learning\/enrollments\/[A-Za-z0-9_-]+$/.test(route)
+    );
+  }
+  if (method === "PATCH") {
+    return route === "users/me/profile";
+  }
+  if (method === "POST") {
+    return (
+      /^learning\/courses\/[A-Za-z0-9_-]+\/enroll$/.test(route) ||
+      /^learning\/lessons\/[A-Za-z0-9_-]+\/complete$/.test(route)
+    );
+  }
+  return false;
+}
+
+async function protectedProxy(
   request: NextRequest,
   route: string,
 ): Promise<NextResponse> {
   const method = request.method;
-  if (!isAllowedCommerceRoute(method, route)) {
+  if (!isAllowedProtectedRoute(method, route)) {
     return jsonResponse({ message: "Not found." }, 404);
   }
   if (method !== "GET" && !sameOrigin(request)) {
@@ -578,8 +601,12 @@ async function handle(
   const { path } = await context.params;
   const route = path.join("/");
 
-  if (route.startsWith("commerce/")) {
-    return commerceProxy(request, route);
+  if (
+    route.startsWith("commerce/") ||
+    route.startsWith("users/") ||
+    route.startsWith("learning/")
+  ) {
+    return protectedProxy(request, route);
   }
   if (route === "login" && request.method === "POST") {
     return login(request);

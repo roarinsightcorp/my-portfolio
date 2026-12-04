@@ -1,5 +1,8 @@
 import { PrismaService } from '../../database/prisma.service';
-import { PublishStatus } from '../../../generated/prisma/client';
+import {
+  EnrollmentStatus,
+  PublishStatus,
+} from '../../../generated/prisma/client';
 import { LearningService } from './learning.service';
 
 describe('LearningService', () => {
@@ -10,7 +13,7 @@ describe('LearningService', () => {
       update: jest.fn(),
     },
     quiz: { findUnique: jest.fn() },
-    enrollment: { findUnique: jest.fn() },
+    enrollment: { findFirst: jest.fn(), findUnique: jest.fn() },
     quizAttempt: { create: jest.fn() },
   };
 
@@ -66,5 +69,39 @@ describe('LearningService', () => {
         },
       }),
     );
+  });
+
+  it('only returns learning content to the enrolled learner', async () => {
+    mockPrisma.enrollment.findFirst.mockResolvedValue({
+      id: 'enrollment-1',
+      userId: 'student-1',
+      course: { slug: 'practical-ai', modules: [] },
+      lessonProgress: [],
+      certificate: null,
+    });
+
+    await service.getEnrolledCourse('student-1', 'practical-ai');
+
+    expect(mockPrisma.enrollment.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: 'student-1',
+          status: { not: EnrollmentStatus.SUSPENDED },
+          course: {
+            slug: 'practical-ai',
+            status: PublishStatus.PUBLISHED,
+            deletedAt: null,
+          },
+        },
+      }),
+    );
+  });
+
+  it('does not expose course content when the user has no enrollment', async () => {
+    mockPrisma.enrollment.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.getEnrolledCourse('student-1', 'practical-ai'),
+    ).rejects.toThrow('Enrolled course not found.');
   });
 });

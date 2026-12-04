@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AccountPage } from "@/components/auth-pages";
+import { AccountDashboardPage } from "@/components/account-dashboard";
 
 export const metadata: Metadata = {
   title: "Your account | RoarInsightCorp",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <AccountPage />;
+  return <AccountDashboardPage />;
 }

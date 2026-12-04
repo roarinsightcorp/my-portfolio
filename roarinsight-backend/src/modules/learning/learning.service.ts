@@ -270,6 +270,55 @@ export class LearningService {
     });
   }
 
+  async getEnrolledCourse(userId: string, slug: string) {
+    const enrollment = await this.prisma.enrollment.findFirst({
+      where: {
+        userId,
+        status: { not: EnrollmentStatus.SUSPENDED },
+        course: {
+          slug,
+          status: PublishStatus.PUBLISHED,
+          deletedAt: null,
+        },
+      },
+      include: {
+        course: {
+          include: {
+            instructor: { select: { username: true } },
+            modules: {
+              orderBy: { sortOrder: 'asc' },
+              include: {
+                lessons: {
+                  orderBy: { sortOrder: 'asc' },
+                  select: {
+                    id: true,
+                    title: true,
+                    contentType: true,
+                    content: true,
+                    videoUrl: true,
+                    durationMinutes: true,
+                    sortOrder: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+        lessonProgress: {
+          where: { completed: true },
+          select: { lessonId: true, completedAt: true },
+        },
+        certificate: true,
+      },
+    });
+
+    if (!enrollment) {
+      throw new NotFoundException('Enrolled course not found.');
+    }
+
+    return enrollment;
+  }
+
   async completeLesson(userId: string, lessonId: string) {
     const lesson = await this.prisma.lesson.findUnique({
       where: { id: lessonId },

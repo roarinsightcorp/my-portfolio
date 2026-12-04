@@ -880,6 +880,117 @@ button { color: inherit; }
 .intelligence-table tbody tr:last-child td { border-bottom: 0; }
 .correlation-table td:first-child, .correlation-table td:nth-child(2) { min-width: 150px; }
 
+.portal-page { min-height: 100vh; color: var(--ink); background: #f5f7f3; }
+.portal-header { min-height: 76px; padding: 12px max(20px, calc((100% - 1120px) / 2)); display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--line); background: #fff; }
+.portal-brand { display: inline-flex; align-items: center; gap: 10px; font: 800 13px var(--display); }
+.portal-brand > span:last-child { display: flex; flex-direction: column; gap: 3px; }
+.portal-brand small { color: var(--muted); font: 8px var(--mono); letter-spacing: .12em; }
+.portal-brand-mark { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 11px 11px 11px 3px; color: #fff; background: var(--green); font: 800 16px var(--display); }
+.portal-nav { display: flex; align-items: center; gap: 22px; color: #536159; font-size: 11px; font-weight: 700; }
+.portal-nav a:hover, .portal-inline-link:hover { color: var(--orange); }
+.portal-shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; padding: 38px 0 70px; }
+.portal-hero { min-height: 210px; padding: clamp(24px, 5vw, 42px); display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; border: 1px solid #dfe8df; border-radius: 8px; background: linear-gradient(118deg, #fff 0%, #f8fbf6 64%, #e8f1e7 100%); }
+.portal-eyebrow { margin: 0; color: var(--green); font: 500 9px var(--mono); letter-spacing: .13em; }
+.portal-hero h1 { max-width: 680px; margin: 12px 0 9px; font: 800 clamp(30px, 5vw, 47px)/1.08 var(--display); letter-spacing: -.06em; }
+.portal-hero > div:first-child > p:last-child { max-width: 570px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.75; }
+.portal-hero-user { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; }
+.portal-avatar { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 15px 15px 15px 4px; color: var(--green); background: var(--mint); font: 800 20px var(--display); }
+.portal-hero-user > div { display: flex; flex-direction: column; gap: 4px; }
+.portal-hero-user strong { font: 800 13px var(--display); }
+.portal-hero-user > div > span { color: var(--muted); font-size: 10px; }
+.portal-hero-user .portal-role { color: var(--green); font: 9px var(--mono); }
+.portal-stat-grid { margin-top: 17px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+.portal-stat-card { min-height: 113px; padding: 17px 19px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+.portal-stat-card > span { color: var(--muted); font-size: 10px; }
+.portal-stat-card > strong { color: var(--green-deep); font: 800 25px var(--display); letter-spacing: -.04em; }
+.portal-stat-card > small { color: #89958e; font-size: 9px; }
+.portal-section { margin-top: 32px; }
+.portal-section-heading { margin-bottom: 15px; display: flex; align-items: flex-end; justify-content: space-between; gap: 15px; }
+.portal-section-heading h2 { margin: 6px 0 0; font: 800 23px var(--display); letter-spacing: -.04em; }
+.portal-inline-link { display: inline-flex; align-items: center; gap: 7px; color: var(--green); font-size: 10px; font-weight: 700; }
+.portal-course-list, .portal-order-list { display: flex; flex-direction: column; gap: 11px; }
+.portal-course-card, .portal-order-card, .portal-identity-card, .portal-profile-editor { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+.portal-course-card { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(170px, .7fr) auto; align-items: center; gap: 22px; }
+.portal-course-track { color: var(--orange); font: 8px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.portal-course-copy h3, .portal-order-heading h3 { margin: 7px 0 5px; font: 800 15px var(--display); letter-spacing: -.025em; }
+.portal-course-copy p { margin: 0; color: var(--muted); font-size: 9px; }
+.portal-progress-label { margin-bottom: 8px; display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 9px; }
+.portal-progress-label strong { color: var(--green); font: 700 9px var(--mono); }
+.portal-progress-track { height: 7px; overflow: hidden; border-radius: 9px; background: #e8eee8; }
+.portal-progress-track > span { height: 100%; display: block; border-radius: inherit; background: var(--green); transition: width .25s ease; }
+.portal-course-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.portal-course-actions .commerce-button { white-space: nowrap; }
+.portal-certificate { max-width: 215px; color: var(--green); font: 8px var(--mono); overflow-wrap: anywhere; }
+.portal-order-card { padding: 15px 18px; }
+.portal-order-heading, .portal-order-meta { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+.portal-order-heading > div > span { color: var(--green); font: 9px var(--mono); }
+.portal-order-heading h3 { margin-bottom: 0; }
+.portal-order-heading > strong { flex: 0 0 auto; font: 800 14px var(--display); }
+.portal-order-meta { justify-content: flex-start; flex-wrap: wrap; margin-top: 12px; color: var(--muted); font-size: 9px; }
+.portal-empty { padding: 28px 20px; border: 1px dashed #cbd6cc; border-radius: 7px; color: var(--muted); background: #fff; font-size: 11px; text-align: center; }
+.portal-empty > p { margin: 0 0 14px; }
+.portal-empty-inline { display: flex; align-items: center; justify-content: space-between; gap: 18px; text-align: left; }
+.portal-empty-inline > p { margin: 0; }
+.portal-empty-actions { display: flex; flex-wrap: wrap; gap: 17px; }
+.portal-billing-note { margin: 12px 0 0; padding: 11px 13px; border: 1px solid #f1dfba; border-radius: 5px; color: #75551b; background: #fff9e9; font-size: 10px; }
+.portal-billing-note a { font-weight: 800; text-decoration: underline; }
+.portal-account-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start; gap: 13px; }
+.portal-identity-card { display: flex; flex-direction: column; gap: 0; }
+.portal-detail-row { min-width: 0; padding: 10px 0; display: flex; justify-content: space-between; gap: 14px; border-bottom: 1px solid #edf0ec; color: var(--muted); font-size: 9px; }
+.portal-detail-row strong { color: var(--ink); font: 600 9px var(--mono); text-align: right; overflow-wrap: anywhere; }
+.portal-identity-card > .portal-inline-link { margin: 14px 0; }
+.portal-identity-card .auth-quiet-button { align-self: flex-start; }
+.portal-profile-editor { padding: 0; }
+.portal-profile-editor summary { padding: 17px 18px; color: var(--green); cursor: pointer; font-size: 11px; font-weight: 800; }
+.portal-profile-editor[open] summary { border-bottom: 1px solid var(--line); }
+.portal-profile-form { padding: 17px 18px; display: flex; flex-direction: column; gap: 12px; }
+.portal-profile-form label { min-width: 0; display: flex; flex-direction: column; gap: 6px; color: var(--ink-soft); font-size: 9px; font-weight: 700; }
+.portal-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.portal-profile-form input, .portal-profile-form textarea { width: 100%; min-height: 37px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; outline: 0; color: var(--ink); background: #fff; font: 11px var(--sans); }
+.portal-profile-form textarea { resize: vertical; line-height: 1.55; }
+.portal-profile-form input:focus, .portal-profile-form textarea:focus { border-color: #82a78d; box-shadow: 0 0 0 3px #dce9dc; }
+.portal-profile-form > .commerce-button { align-self: flex-start; }
+.portal-footer { margin-top: 34px; padding-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 9px; }
+.portal-refresh { padding: 8px 11px; border: 1px solid var(--line); border-radius: 4px; color: var(--green); background: #fff; cursor: pointer; font-size: 9px; font-weight: 700; }
+.portal-refresh:disabled { opacity: .5; cursor: wait; }
+.portal-loading { min-height: 230px; display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+.learning-shell { width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 32px 0 70px; }
+.learning-back-link { display: inline-flex; margin-bottom: 18px; color: var(--green); font-size: 10px; font-weight: 700; }
+.learning-heading { margin-bottom: 22px; padding: clamp(22px, 4vw, 34px); display: flex; align-items: center; justify-content: space-between; gap: 25px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.learning-heading h1 { margin: 9px 0; font: 800 clamp(28px, 4vw, 40px)/1.1 var(--display); letter-spacing: -.05em; }
+.learning-heading > div:first-child > p:not(.commerce-eyebrow) { max-width: 670px; margin: 0 0 8px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.learning-heading > div:first-child > span { color: var(--ink-soft); font-size: 9px; }
+.learning-progress-card { width: min(100%, 190px); flex: 0 0 auto; padding: 14px; border: 1px solid var(--line); border-radius: 6px; background: #f9fbf8; }
+.learning-progress-card > span { display: block; color: var(--muted); font-size: 9px; }
+.learning-progress-card > strong { display: block; margin: 6px 0 11px; color: var(--green); font: 800 25px var(--display); }
+.learning-layout { display: grid; grid-template-columns: minmax(260px, .75fr) minmax(0, 1.5fr); align-items: start; gap: 15px; }
+.learning-sidebar, .learning-lesson-panel { min-width: 0; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+.learning-sidebar { padding: 17px; }
+.learning-sidebar > h2 { margin: 0 0 15px; font: 800 15px var(--display); }
+.learning-module { padding: 13px 0; border-top: 1px solid #edf0ec; }
+.learning-module h3 { margin: 0; display: flex; align-items: baseline; gap: 8px; font: 700 11px var(--display); }
+.learning-module h3 span { color: var(--orange); font: 8px var(--mono); }
+.learning-module > p { margin: 6px 0 0 25px; color: var(--muted); font-size: 9px; line-height: 1.5; }
+.learning-module ol { margin: 9px 0 0; padding: 0; list-style: none; }
+.learning-module li + li { margin-top: 4px; }
+.learning-module li button { width: 100%; padding: 9px 8px; display: flex; align-items: flex-start; gap: 8px; border: 0; border-radius: 4px; color: var(--ink-soft); background: transparent; cursor: pointer; text-align: left; font-size: 9px; line-height: 1.45; }
+.learning-module li button:hover, .learning-module li button.selected { color: var(--green-deep); background: #eff5ef; }
+.learning-module li button.selected { font-weight: 700; }
+.learning-lesson-state { flex: 0 0 auto; color: var(--green); font-size: 12px; }
+.learning-module li button small { display: block; margin-top: 4px; color: var(--muted); font-size: 8px; font-weight: 400; }
+.learning-lesson-panel { min-height: 340px; padding: clamp(20px, 4vw, 34px); }
+.learning-lesson-panel h2 { margin: 9px 0 18px; font: 800 clamp(22px, 3vw, 30px)/1.2 var(--display); letter-spacing: -.04em; }
+.learning-resource-link { display: inline-flex; margin-bottom: 15px; color: var(--green); font-size: 10px; font-weight: 800; text-decoration: underline; }
+.learning-lesson-content { color: var(--ink-soft); font-size: 12px; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
+.learning-content-empty { color: var(--muted); font-size: 11px; line-height: 1.7; }
+.learning-lesson-footer { margin-top: 25px; padding-top: 17px; display: flex; justify-content: flex-end; border-top: 1px solid var(--line); }
+.learning-completed-label { color: var(--green); font-size: 10px; font-weight: 800; }
+.learning-certificate { margin-top: 20px; padding: 15px; display: flex; flex-direction: column; gap: 6px; border: 1px solid #cfe1ce; border-radius: 5px; background: #f3faf1; }
+.learning-certificate > span { color: var(--green); font: 8px var(--mono); letter-spacing: .1em; }
+.learning-certificate > strong { font: 800 13px var(--display); overflow-wrap: anywhere; }
+.learning-certificate > small { color: var(--muted); font-size: 9px; }
+.learning-course-description { margin: 18px 0 0; padding: 17px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink-soft); background: #fff; font-size: 11px; line-height: 1.8; white-space: pre-wrap; }
+
 @media (max-width: 920px) {
   .catalog-manager-grid { grid-template-columns: minmax(0, 1fr); }
 }
@@ -896,6 +1007,9 @@ button { color: inherit; }
   .commerce-cart-layout { grid-template-columns: 1fr; }
   .commerce-detail-grid { grid-template-columns: 1fr; }
   .commerce-detail-art { min-height: 300px; }
+  .portal-course-card { grid-template-columns: minmax(0, 1fr) minmax(150px, .7fr); }
+  .portal-course-actions { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
+  .learning-layout { grid-template-columns: minmax(220px, .75fr) minmax(0, 1.25fr); }
 }
 
 @media (max-width: 560px) {
@@ -915,4 +1029,24 @@ button { color: inherit; }
   .commerce-tabs .commerce-refresh { margin-left: 0; }
   .commerce-record { padding: 14px; }
   .commerce-bottom-links { flex-direction: column; gap: 12px; }
+  .portal-header { padding-inline: 14px; align-items: flex-start; flex-direction: column; }
+  .portal-nav { width: 100%; gap: 15px; overflow-x: auto; font-size: 10px; }
+  .portal-nav a { flex: 0 0 auto; }
+  .portal-shell, .learning-shell { width: calc(100% - 28px); padding-top: 22px; }
+  .portal-hero { align-items: flex-start; flex-direction: column; gap: 20px; }
+  .portal-stat-grid { grid-template-columns: 1fr; gap: 8px; }
+  .portal-stat-card { min-height: 90px; }
+  .portal-section-heading { align-items: flex-start; flex-direction: column; }
+  .portal-course-card { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .portal-course-actions { grid-column: auto; align-items: flex-start; flex-direction: column; }
+  .portal-empty-inline, .portal-order-heading { align-items: flex-start; flex-direction: column; }
+  .portal-order-meta { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .portal-account-grid { grid-template-columns: minmax(0, 1fr); }
+  .portal-form-row { grid-template-columns: minmax(0, 1fr); }
+  .portal-footer { align-items: flex-start; flex-direction: column; }
+  .learning-heading { align-items: flex-start; flex-direction: column; }
+  .learning-progress-card { width: 100%; }
+  .learning-layout { grid-template-columns: minmax(0, 1fr); }
+  .learning-sidebar { order: 2; }
+  .learning-lesson-panel { order: 1; }
 }

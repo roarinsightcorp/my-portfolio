@@ -68,13 +68,22 @@ export function AcademyPage() {
     setNeedsSignIn(false);
     let orderCreated = false;
     try {
+      if (course.isFree) {
+        await customerRequest(
+          `learning/courses/${encodeURIComponent(course.id)}/enroll`,
+          { method: "POST" },
+        );
+        setNotice(`You’re enrolled in ${course.title}.`);
+        return;
+      }
+
       const result = await customerRequest<CourseOrder>(
         `commerce/courses/${encodeURIComponent(course.id)}/order?currency=${currency}`,
         { method: "POST" },
       );
       orderCreated = true;
       if (result.invoice.amountDue <= 0) {
-        setNotice(`Your free course order ${result.order.orderNumber} is ready.`);
+        setNotice(`Your course order ${result.order.orderNumber} is ready.`);
         return;
       }
       await initializeInvoicePayment(result.invoice.id);
@@ -116,7 +125,7 @@ export function AcademyPage() {
         </div>
         {error && <p className="commerce-error" role="alert">{error}</p>}
         {needsSignIn && <p className="commerce-error" role="alert">Sign in to enroll. <Link href="/login">Sign in</Link></p>}
-        {notice && <p className="commerce-message" role="status">{notice} <Link href="/account/commerce">View account</Link></p>}
+        {notice && <p className="commerce-message" role="status">{notice} <Link href="/account">View your account</Link></p>}
         {loading ? (
           <div className="commerce-empty">Loading academy courses…</div>
         ) : courses.length ? (

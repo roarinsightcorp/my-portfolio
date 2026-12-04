@@ -133,6 +133,16 @@ export class LearningController {
   }
 
   @ApiBearerAuth()
+  @Get('enrollments/:slug')
+  @ApiOperation({ summary: 'Get course learning content for an enrolled student' })
+  getEnrolledCourse(
+    @CurrentUser('id') userId: string,
+    @Param('slug') slug: string,
+  ) {
+    return this.learningService.getEnrolledCourse(userId, slug);
+  }
+
+  @ApiBearerAuth()
   @Post('lessons/:lessonId/complete')
   @ApiOperation({ summary: 'Mark a lesson completed and auto-issue certificate at 100%' })
   completeLesson(
