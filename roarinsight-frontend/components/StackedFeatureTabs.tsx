@@ -193,7 +193,7 @@ function FeaturePreview({
   theme: FeatureTheme;
 }) {
   return (
-    <div className="relative mx-auto w-full max-w-[440px] rotate-[1deg] rounded-[1.4rem] border border-white/60 bg-white p-3.5 text-[#172321] shadow-[0_24px_70px_rgba(4,24,35,.24)] sm:p-5">
+    <div className="homepage-feature-preview relative mx-auto w-full max-w-[440px] rotate-[1deg] rounded-[1.4rem] border border-white/60 bg-white p-3.5 text-[#172321] shadow-[0_24px_70px_rgba(4,24,35,.24)] sm:p-5">
       <div className="flex items-center gap-2 border-b border-[#edf0ec] pb-3">
         <span className="grid size-8 place-items-center rounded-xl bg-[#e6f1e8] text-[#245944]">
           <FeatureGlyph icon={theme.icon} size={16} />
@@ -364,7 +364,7 @@ export function StackedFeatureTabs({ services }: StackedFeatureTabsProps) {
               type="button"
             >
               <span
-                className={`grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br text-white shadow-sm ${theme.gradient}`}
+                className={`homepage-feature-icon grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br text-white shadow-sm ${theme.gradient}`}
               >
                 <FeatureGlyph icon={theme.icon} size={16} />
               </span>
@@ -391,15 +391,19 @@ export function StackedFeatureTabs({ services }: StackedFeatureTabsProps) {
             return (
               <motion.article
                 animate={{ opacity: 1, y: 0 }}
-                className={`relative w-full overflow-hidden rounded-[1.45rem] bg-gradient-to-br ${theme.gradient} ${
+                className={`homepage-feature-card relative w-full overflow-hidden rounded-[1.45rem] border border-white/20 bg-gradient-to-br ${theme.gradient} ${
                   position > 0 ? "-mt-4 sm:-mt-5" : ""
                 }`}
                 initial={reducedMotion ? false : { opacity: 0, y: 12 }}
                 key={service.slug}
                 layout="position"
                 style={{
-                  width,
-                  zIndex: position + 1,
+                  width: desktopLayout ? width : "100%",
+                  zIndex: desktopLayout
+                    ? position + 1
+                    : isActive
+                      ? featuredServices.length + 1
+                      : position + 1,
                   transition: reducedMotion ? "none" : "width 360ms ease",
                 }}
                 transition={reducedMotion ? { duration: 0 } : spring}
@@ -413,7 +417,7 @@ export function StackedFeatureTabs({ services }: StackedFeatureTabsProps) {
                   {isActive ? (
                     <motion.div
                       animate="visible"
-                      className="grid min-h-[370px] items-center gap-7 p-5 text-white sm:min-h-[400px] sm:p-8 md:min-h-[430px] md:grid-cols-[1fr_.95fr] md:gap-8 md:p-10 lg:p-12"
+                      className="homepage-feature-content grid min-h-[370px] items-center gap-7 p-5 text-white sm:min-h-[400px] sm:p-8 md:min-h-[430px] md:grid-cols-[1fr_.95fr] md:gap-8 md:p-10 lg:p-12"
                       exit="exit"
                       id={`what-we-do-content-${index}`}
                       initial="hidden"
@@ -426,11 +430,11 @@ export function StackedFeatureTabs({ services }: StackedFeatureTabsProps) {
                       className="relative z-10 flex min-w-0 flex-col items-start"
                       variants={contentVariants}
                     >
-                      <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[.13em] text-white/85">
+                      <span className="homepage-feature-domain mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[.13em] text-white/85">
                         <FeatureGlyph icon={theme.icon} size={15} />
                         {service.domain}
                       </span>
-                      <span className="text-[9px] font-semibold uppercase tracking-[.16em] text-white/65">
+                      <span className="homepage-feature-badge text-[9px] font-semibold uppercase tracking-[.16em] text-white/65">
                         {theme.badge}
                       </span>
                       <h3 className="mb-0 mt-2 max-w-xl text-[clamp(1.75rem,4vw,3.35rem)] font-extrabold leading-[1.03] tracking-[-.055em]">
@@ -443,7 +447,7 @@ export function StackedFeatureTabs({ services }: StackedFeatureTabsProps) {
                         <div className="mt-5 flex flex-wrap gap-2">
                           {service.deliverables.slice(0, 3).map((deliverable) => (
                             <span
-                              className="rounded-full border border-white/20 bg-black/10 px-3 py-1.5 text-[9px] font-medium text-white/85 sm:text-[10px]"
+                              className="homepage-feature-deliverable rounded-full border border-white/20 bg-black/10 px-3 py-1.5 text-[9px] font-medium text-white/85 sm:text-[10px]"
                               key={deliverable}
                             >
                               {deliverable}
@@ -452,7 +456,7 @@ export function StackedFeatureTabs({ services }: StackedFeatureTabsProps) {
                         </div>
                       )}
                       <a
-                        className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-[#153e31] shadow-lg transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
+                        className="homepage-feature-action mt-7 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-[#153e31] shadow-lg transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
                         href="#configure"
                       >
                         Explore {service.title}
@@ -471,7 +475,7 @@ export function StackedFeatureTabs({ services }: StackedFeatureTabsProps) {
                       }
                     >
                       <FeaturePreview feature={service} theme={theme} />
-                      <p className="mb-0 mt-4 text-center text-[9px] font-medium uppercase tracking-[.15em] text-white/65">
+                      <p className="homepage-feature-evidence mb-0 mt-4 text-center text-[9px] font-medium uppercase tracking-[.15em] text-white/65">
                         {service.evidenceLevel.replaceAll("_", " ")}
                       </p>
                     </motion.div>
@@ -479,24 +483,24 @@ export function StackedFeatureTabs({ services }: StackedFeatureTabsProps) {
                   ) : (
                     <motion.button
                       aria-label={`Show ${service.title}: ${service.shortSummary}`}
-                      className="flex min-h-[66px] w-full items-center justify-between gap-3 px-4 py-3 text-left text-white sm:min-h-[72px] sm:px-6"
+                      className="homepage-feature-card-toggle flex min-h-[112px] w-full flex-col items-stretch justify-center gap-2.5 px-5 py-4 text-left text-white sm:px-6"
                       exit={{ opacity: 0, height: 0 }}
                       key="collapsed"
                       onClick={() => setActiveIndex(index)}
                       type="button"
                     >
-                      <span className="min-w-0 flex-1 truncate text-[10px] font-medium text-white/75 sm:text-xs">
-                        {service.shortSummary}
-                      </span>
-                      <span className="flex shrink-0 items-center gap-2.5 text-[10px] font-bold sm:text-xs">
-                        <span
-                          className={`grid size-8 place-items-center rounded-full ${theme.badgeColor}`}
-                        >
-                          <FeatureGlyph icon={theme.icon} size={16} />
-                        </span>
-                        <span className="max-w-28 truncate sm:max-w-48">
+                      <span className="flex min-w-0 items-center justify-between gap-3">
+                        <span className="min-w-0 truncate text-sm font-bold text-white sm:text-base">
                           {service.title}
                         </span>
+                        <span
+                          className={`homepage-feature-icon grid size-9 shrink-0 place-items-center rounded-full ${theme.badgeColor}`}
+                        >
+                          <FeatureGlyph icon={theme.icon} size={17} />
+                        </span>
+                      </span>
+                      <span className="homepage-feature-card-summary line-clamp-2 block text-xs leading-relaxed text-white/75">
+                        {service.shortSummary}
                       </span>
                     </motion.button>
                   )}
