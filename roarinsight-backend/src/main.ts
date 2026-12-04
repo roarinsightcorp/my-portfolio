@@ -15,7 +15,10 @@ async function bootstrap() {
   const port = configService.get<number>('app.port') || 3000;
   const frontendUrl = configService.getOrThrow<string>('app.frontendUrl');
   const frontendOrigin = new URL(frontendUrl).origin;
-  const allowedOrigins = new Set([frontendOrigin]);
+  const allowedOrigins = new Set([
+    frontendOrigin,
+    'https://roarinsightcorp.vercel.app',
+  ]);
 
   if (configService.get<string>('app.environment') !== 'production') {
     for (const hostname of ['localhost', '127.0.0.1']) {

@@ -34,12 +34,13 @@ $ pnpm install
 Copy `.env.example` to `.env`, configure PostgreSQL and the required JWT secrets in a local
 secret store, then apply the Prisma migrations before starting the API. Never commit a real
 `.env` file. The API listens on port `8000` and uses the `/api/v1` prefix by default. Its
-health and database check is available at `http://localhost:8000/api/v1`.
+health and database check is available at `http://localhost:8000/`.
 
-Set `FRONTEND_URL` to the exact frontend origin (for example, `http://localhost:3000` locally)
-to allow browser requests from that site only. Set `APP_URL` to the public API origin in
-deployment. The backend currently uses `DATABASE_URL`; `DATABASE_URL_POOLED` is not wired
-into the Prisma runtime or migration configuration.
+Set `FRONTEND_URL` to the exact frontend origin (for example, `http://localhost:3000` locally).
+CORS allows this configured origin and the production frontend at
+`https://roarinsightcorp.vercel.app`; localhost origins are enabled only outside production.
+Set `APP_URL` to the public API origin in deployment. The backend currently uses `DATABASE_URL`;
+`DATABASE_URL_POOLED` is not wired into the Prisma runtime or migration configuration.
 
 Registration verification and password recovery use Resend. Configure `RESEND_API_KEY` and
 `EMAIL_FROM` with a sender domain verified by Resend, and set `FRONTEND_URL` to the frontend
