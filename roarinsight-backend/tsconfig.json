@@ -2,7 +2,7 @@
   "compilerOptions": {
     "module": "commonjs",
     "moduleResolution": "node",
-    "lib": ["es2022"],
+    "lib": ["es2022", "dom"],
     "esModuleInterop": true,
     "isolatedModules": true,
     "declaration": true,
