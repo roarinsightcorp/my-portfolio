@@ -145,7 +145,11 @@ export function AcademyPage() {
                   </div>
                   <div className="commerce-course-copy">
                     <div className="commerce-course-meta"><span>{course.level}</span><span>{course._count?.modules ?? 0} modules</span></div>
-                    <h2>{course.title}</h2>
+                    <h2>
+                      <Link href={`/academy/${encodeURIComponent(course.slug)}`}>
+                        {course.title}
+                      </Link>
+                    </h2>
                     <p>{course.shortSummary}</p>
                     <div className="commerce-course-foot">
                       <strong>{course.isFree ? "Free" : formatPrice(amount, currency)}</strong>

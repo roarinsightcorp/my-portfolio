@@ -1,10 +1,43 @@
 import type { Metadata } from "next";
 import { ProductDetail } from "@/components/storefront";
+import { getPublicProduct } from "@/lib/public-catalog";
 
-export const metadata: Metadata = {
-  title: "Digital product | RoarInsightCorp",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getPublicProduct(slug);
+  if (!product) {
+    return {
+      title: "Digital product",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const description =
+    product.shortDescription || product.description.slice(0, 155);
+  const url = `/shop/${encodeURIComponent(product.slug)}`;
+  return {
+    title: `${product.title} | RoarInsightCorp`,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "website",
+      title: product.title,
+      description,
+      url,
+      ...(product.thumbnail ? { images: [product.thumbnail] } : {}),
+    },
+    twitter: {
+      card: product.thumbnail ? "summary_large_image" : "summary",
+      title: product.title,
+      description,
+      ...(product.thumbnail ? { images: [product.thumbnail] } : {}),
+    },
+  };
+}
 
 export default async function ProductPage({
   params,

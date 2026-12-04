@@ -1049,7 +1049,7 @@ export function LandingPage() {
               <p>{company?.shortSummary || "We build technology, empower people, and transform ideas into impact."}</p>
             </div>
             <div className="footer-links">
-              <div><span>EXPLORE</span><a href="#work">What we do</a><a href="#projects">Selected work</a><a href="#configure">Configure a build</a></div>
+              <div><span>EXPLORE</span><Link href="/services">Technology services</Link><Link href="/academy">Future Tech Academy</Link><Link href="/shop">Digital products</Link><a href="#projects">Selected work</a><a href="#configure">Configure a build</a></div>
               <div><span>GET IN TOUCH</span><a href={`mailto:${email}`}>{email}</a><a href={`tel:${phoneDigits}`}>{phone}</a><small>{company?.location || "Nigeria"}</small></div>
               <div>
                 <span>FOLLOW</span>

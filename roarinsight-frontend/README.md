@@ -62,3 +62,24 @@ npm run start
 
 Set `NEXT_PUBLIC_ROARINSIGHT_API_URL` at build time to the deployed API base. The backend
 `FRONTEND_URL` must match this site's deployed origin for CORS and invoice return links.
+
+## Search visibility
+
+The site publishes `/robots.txt` and `/sitemap.xml`, uses the company logo for browser and
+social previews, and provides canonical URLs and structured business/service/course data.
+The sitemap also lists published product and course pages when the public API is available.
+Keep published catalogue descriptions accurate and complete; search engines decide when and
+where to show pages, and indexing or ranking cannot be guaranteed.
+
+To connect Google Search Console:
+
+1. Add the URL-prefix property `https://roarinsightcorp.vercel.app/` in Google Search Console.
+2. Choose HTML-tag verification and copy the token value from the `content` attribute.
+3. Add it as `GOOGLE_SITE_VERIFICATION` in the frontend's Vercel project environment variables
+   for Production, then redeploy.
+4. Return to Search Console and verify ownership. Submit
+   `https://roarinsightcorp.vercel.app/sitemap.xml`, then use URL Inspection to request crawling
+   for the homepage and important service, shop, and academy pages.
+
+Do not send account passwords or verification codes through chat. If you later connect a
+custom domain, add it as a new Search Console property and verify that property separately.
