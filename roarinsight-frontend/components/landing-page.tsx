@@ -209,6 +209,7 @@ export function LandingPage() {
   const [loading, setLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [expandedCardText, setExpandedCardText] = useState<string | null>(null);
   const [configMode, setConfigMode] = useState<"solutions" | "features">(
     "solutions",
   );
@@ -615,7 +616,10 @@ export function LandingPage() {
           ) : (
             <div className="service-grid">
               {(siteData?.services ?? []).map((service, index) => (
-                <article className="service-card" key={service.slug}>
+                <article
+                  className={expandedCardText === `service:${service.slug}` ? "service-card text-expanded" : "service-card"}
+                  key={service.slug}
+                >
                   <CatalogViewTracker
                     entityType="ServiceOffering"
                     entityId={service.id}
@@ -632,6 +636,15 @@ export function LandingPage() {
                   <p>{service.shortSummary}</p>
                   <div className="service-card-foot">
                     <span>{evidenceLabel[service.evidenceLevel] || service.evidenceLevel}</span>
+                    <button
+                      type="button"
+                      className="card-text-toggle"
+                      aria-label={expandedCardText === `service:${service.slug}` ? "Use standard text size" : "Enlarge card text"}
+                      aria-pressed={expandedCardText === `service:${service.slug}`}
+                      onClick={() => setExpandedCardText((current) => current === `service:${service.slug}` ? null : `service:${service.slug}`)}
+                    >
+                      {expandedCardText === `service:${service.slug}` ? "A-" : "A+"}
+                    </button>
                     <span className="service-arrow">↗</span>
                   </div>
                 </article>
@@ -655,7 +668,10 @@ export function LandingPage() {
           </div>
           <div className="project-grid">
             {(siteData?.projects ?? []).slice(0, 4).map((project, index) => (
-              <article className={`project-card project-card-${index + 1}`} key={project.slug}>
+              <article
+                className={`project-card project-card-${index + 1}${expandedCardText === `project:${project.slug}` ? " text-expanded" : ""}`}
+                key={project.slug}
+              >
                 <div className={`project-art project-art-${index + 1}`}>
                   <div className="project-art-tag">{project.category} <span>↗</span></div>
                   {index === 0 && (
@@ -692,7 +708,19 @@ export function LandingPage() {
                   )}
                 </div>
                 <div className="project-content">
-                  <div className="project-meta"><span>{project.projectStatus}</span><span>{evidenceLabel[project.evidenceLevel] || project.evidenceLevel}</span></div>
+                  <div className="project-meta">
+                    <span>{project.projectStatus}</span>
+                    <span>{evidenceLabel[project.evidenceLevel] || project.evidenceLevel}</span>
+                    <button
+                      type="button"
+                      className="card-text-toggle"
+                      aria-label={expandedCardText === `project:${project.slug}` ? "Use standard text size" : "Enlarge card text"}
+                      aria-pressed={expandedCardText === `project:${project.slug}`}
+                      onClick={() => setExpandedCardText((current) => current === `project:${project.slug}` ? null : `project:${project.slug}`)}
+                    >
+                      {expandedCardText === `project:${project.slug}` ? "A-" : "A+"}
+                    </button>
+                  </div>
                   <h3>{project.title}</h3>
                   <p>{project.summary}</p>
                   <div className="stack-tags">{project.stack.slice(0, 4).map((item) => <span key={item}>{item}</span>)}</div>
