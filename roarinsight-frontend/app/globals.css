@@ -1143,6 +1143,9 @@ button { color: inherit; }
   }
 }
 
+.homepage-feature-mobile-controls,
+.project-deck-controls { display: none; }
+
 .card-text-toggle { display: none; }
 
 @media (max-width: 600px) {
@@ -1238,10 +1241,20 @@ button { color: inherit; }
 }
 
 @media (max-width: 767px) {
-  .homepage-feature-card {
-    width: 100% !important;
-    margin-top: -36px !important;
+  .homepage-feature-tabs { display: none !important; }
+  .homepage-feature-stack {
+    position: relative;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
     overflow: visible;
+    padding: 56px 0;
+  }
+  .homepage-feature-card {
+    grid-area: 1 / 1;
+    width: 100% !important;
+    margin: 0 !important;
+    overflow: hidden;
     border: 1px solid #e1e7e0 !important;
     border-radius: 18px !important;
     color: var(--ink);
@@ -1249,9 +1262,16 @@ button { color: inherit; }
     background-image: none !important;
     box-shadow: 0 7px 18px #17232112;
   }
-  .homepage-feature-card:first-child { margin-top: 0 !important; }
+  .homepage-feature-card[data-active="false"] {
+    background-color: #e9f0f2 !important;
+  }
+  .homepage-feature-card[data-active="true"] {
+    box-shadow: 0 18px 42px #17232120;
+  }
   .homepage-feature-card-toggle {
-    min-height: 112px !important;
+    width: 100%;
+    height: 100%;
+    min-height: 100% !important;
     color: var(--green-deep) !important;
     background: #fff !important;
   }
@@ -1270,6 +1290,18 @@ button { color: inherit; }
     box-shadow: none !important;
   }
   .homepage-feature-content { color: var(--ink) !important; }
+  .homepage-feature-content > div:first-child > h3,
+  .homepage-feature-content > div:first-child > p {
+    transition: font-size .2s ease;
+  }
+  .homepage-feature-card[data-active="true"]:hover .homepage-feature-content > div:first-child > h3,
+  .homepage-feature-card[data-active="true"]:focus-within .homepage-feature-content > div:first-child > h3 {
+    font-size: clamp(2rem, 8vw, 2.5rem);
+  }
+  .homepage-feature-card[data-active="true"]:hover .homepage-feature-content > div:first-child > p,
+  .homepage-feature-card[data-active="true"]:focus-within .homepage-feature-content > div:first-child > p {
+    font-size: 16px;
+  }
   .homepage-feature-domain {
     border-color: #dfe7df !important;
     color: var(--green) !important;
@@ -1294,6 +1326,69 @@ button { color: inherit; }
     background: #f8faf7 !important;
     box-shadow: 0 10px 24px #17232112 !important;
     transform: none !important;
+  }
+  .homepage-feature-hint { display: none; }
+  .homepage-feature-mobile-controls,
+  .project-deck-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .homepage-feature-mobile-controls button,
+  .project-deck-controls button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 14px;
+    border: 1px solid #dfe7df;
+    border-radius: 999px;
+    color: var(--green-deep);
+    background: #fff;
+    font: 600 12px var(--sans);
+    cursor: pointer;
+  }
+  .homepage-feature-mobile-controls > span,
+  .project-deck-controls > span {
+    color: var(--muted);
+    font: 11px var(--mono);
+  }
+  .homepage-project-stack {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0 !important;
+    overflow: visible;
+    padding: 48px 0;
+  }
+  .homepage-project-stack .project-card {
+    grid-area: 1 / 1;
+    width: 100%;
+    margin-top: 0 !important;
+    border-radius: 18px;
+    transform-origin: center;
+    transition: transform .35s ease, box-shadow .25s ease;
+  }
+  .homepage-project-stack .project-card[data-active="true"] {
+    z-index: 10;
+    transform: translateY(0) scale(1);
+    box-shadow: 0 18px 42px #17232120;
+  }
+  .homepage-project-stack .project-card[data-stack-depth="1"] {
+    z-index: 9;
+    transform: translateY(-30px) scale(.97);
+  }
+  .homepage-project-stack .project-card[data-stack-depth="2"] {
+    z-index: 8;
+    transform: translateY(38px) scale(.94);
+  }
+  .homepage-project-stack .project-card[data-stack-depth="3"] {
+    z-index: 7;
+    transform: translateY(-46px) scale(.91);
+  }
+  .homepage-project-stack .project-card[data-active="false"] .card-text-toggle {
+    display: none !important;
   }
 }
 

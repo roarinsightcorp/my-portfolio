@@ -335,7 +335,7 @@ export function StackedFeatureTabs({ services }: StackedFeatureTabsProps) {
   return (
     <div className="grid items-start gap-5 md:grid-cols-[210px_minmax(0,1fr)] md:gap-7 lg:grid-cols-[225px_minmax(0,1fr)] lg:gap-10">
       <div
-        className="flex min-w-0 snap-x gap-2 overflow-x-auto pb-2 md:flex-col md:gap-2 md:overflow-visible md:pb-0"
+        className="homepage-feature-tabs flex min-w-0 snap-x gap-2 overflow-x-auto pb-2 md:flex-col md:gap-2 md:overflow-visible md:pb-0"
         role="tablist"
         aria-label="What we do"
         aria-orientation={desktopLayout ? "vertical" : "horizontal"}
@@ -381,16 +381,24 @@ export function StackedFeatureTabs({ services }: StackedFeatureTabsProps) {
         role="tabpanel"
         tabIndex={0}
       >
-        <div className="flex min-w-0 flex-col items-center">
+        <div className="homepage-feature-stack flex min-w-0 flex-col items-center">
           {stackOrder.map(({ service, index }, position) => {
             const isActive = index === safeActiveIndex;
             const theme = featureThemes[index];
             const distance = Math.abs(index - safeActiveIndex);
             const width = isActive ? "100%" : `${Math.max(80, 100 - distance * 5)}%`;
+            const mobileOffset = isActive
+              ? 0
+              : (distance % 2 === 1 ? -1 : 1) * (22 + distance * 8);
 
             return (
               <motion.article
-                animate={{ opacity: 1, y: 0 }}
+                animate={{
+                  opacity: 1,
+                  y: desktopLayout ? 0 : mobileOffset,
+                  scale: desktopLayout || isActive ? 1 : 1 - distance * 0.02,
+                }}
+                aria-hidden={desktopLayout ? undefined : !isActive}
                 className={`homepage-feature-card relative w-full overflow-hidden rounded-[1.45rem] border border-white/20 bg-gradient-to-br ${theme.gradient} ${
                   position > 0 ? "-mt-4 sm:-mt-5" : ""
                 }`}
@@ -402,8 +410,8 @@ export function StackedFeatureTabs({ services }: StackedFeatureTabsProps) {
                   zIndex: desktopLayout
                     ? position + 1
                     : isActive
-                      ? featuredServices.length + 1
-                      : position + 1,
+                      ? featuredServices.length + 10
+                      : featuredServices.length - distance,
                   transition: reducedMotion ? "none" : "width 360ms ease",
                 }}
                 transition={reducedMotion ? { duration: 0 } : spring}
@@ -487,6 +495,7 @@ export function StackedFeatureTabs({ services }: StackedFeatureTabsProps) {
                       exit={{ opacity: 0, height: 0 }}
                       key="collapsed"
                       onClick={() => setActiveIndex(index)}
+                      tabIndex={-1}
                       type="button"
                     >
                       <span className="flex min-w-0 items-center justify-between gap-3">
@@ -509,7 +518,38 @@ export function StackedFeatureTabs({ services }: StackedFeatureTabsProps) {
             );
           })}
         </div>
-        <p className="mb-0 mt-4 px-1 text-center text-[9px] font-medium uppercase tracking-[.13em] text-[#587167] md:text-right">
+        <div
+          aria-label="Navigate capabilities"
+          className="homepage-feature-mobile-controls"
+          role="group"
+        >
+          <button
+            aria-label="Previous capability"
+            onClick={() =>
+              setActiveIndex((current) =>
+                current === 0 ? featuredServices.length - 1 : current - 1,
+              )
+            }
+            type="button"
+          >
+            <span aria-hidden="true">←</span> Previous
+          </button>
+          <span aria-live="polite">
+            {safeActiveIndex + 1} / {featuredServices.length}
+          </span>
+          <button
+            aria-label="Next capability"
+            onClick={() =>
+              setActiveIndex((current) =>
+                current === featuredServices.length - 1 ? 0 : current + 1,
+              )
+            }
+            type="button"
+          >
+            Next <span aria-hidden="true">→</span>
+          </button>
+        </div>
+        <p className="homepage-feature-hint mb-0 mt-4 px-1 text-center text-[9px] font-medium uppercase tracking-[.13em] text-[#587167] md:text-right">
           Select a capability to explore it
         </p>
       </div>

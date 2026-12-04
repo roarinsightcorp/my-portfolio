@@ -200,6 +200,7 @@ export function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [expandedCardText, setExpandedCardText] = useState<string | null>(null);
+  const [activeProjectIndex, setActiveProjectIndex] = useState(0);
   const [configMode, setConfigMode] = useState<"solutions" | "features">(
     "solutions",
   );
@@ -463,6 +464,11 @@ export function LandingPage() {
   }
 
   const company = siteData?.company;
+  const featuredProjects = (siteData?.projects ?? []).slice(0, 4);
+  const safeActiveProjectIndex = Math.min(
+    activeProjectIndex,
+    Math.max(0, featuredProjects.length - 1),
+  );
   const phone = company?.whatsapp || company?.phone || "+234 907 573 4956";
   const phoneDigits = phone.replace(/[^\d+]/g, "");
   const email = company?.email || "roarinsight.corp@gmail.com";
@@ -662,68 +668,108 @@ export function LandingPage() {
             </div>
             <p>Research, operational builds and completed work—clearly distinguished, with no inflated promises.</p>
           </div>
-          <div className="project-grid">
-            {(siteData?.projects ?? []).slice(0, 4).map((project, index) => (
-              <article
-                className={`project-card project-card-${index + 1}${expandedCardText === `project:${project.slug}` ? " text-expanded" : ""}`}
-                key={project.slug}
-              >
-                <div className={`project-art project-art-${index + 1}`}>
-                  <div className="project-art-tag">{project.category} <span>↗</span></div>
-                  {index === 0 && (
-                    <div className="phishing-graphic">
-                      <div className="scan-ring ring-a" /><div className="scan-ring ring-b" />
-                      <span className="scan-core"><Icon name="shield" size={28} /></span>
-                      <span className="scan-point point-a" /><span className="scan-point point-b" />
-                      <span className="scan-point point-c" /><span className="scan-point point-d" />
-                      <div className="scan-caption">URL SIGNALS <b>ANALYSED</b></div>
-                    </div>
-                  )}
-                  {index === 1 && (
-                    <div className="flow-graphic">
-                      <div className="flow-node"><span>01</span>INBOX</div>
-                      <i />
-                      <div className="flow-node flow-node-active"><span>02</span>n8n</div>
-                      <i />
-                      <div className="flow-node"><span>03</span>DATA</div>
-                      <div className="flow-orbit">AUTOMATED FLOW <span>↗</span></div>
-                    </div>
-                  )}
-                  {index === 2 && (
-                    <div className="cells-graphic">
-                      <div className="cell-grid">{Array.from({ length: 25 }, (_, cell) => <i key={cell} />)}</div>
-                      <div className="cell-label">IMAGE CLASSIFICATION <span>RESEARCH</span></div>
-                    </div>
-                  )}
-                  {index > 2 && (
-                    <div className="archive-graphic">
-                      <div className="archive-big">17<span>k+</span></div>
-                      <div className="archive-lines"><i /><i /><i /><i /></div>
-                      <div className="archive-label">RECORDS CLEANED <span>PYTHON · PANDAS</span></div>
-                    </div>
-                  )}
-                </div>
-                <div className="project-content">
-                  <div className="project-meta">
-                    <span>{project.projectStatus}</span>
-                    <span>{evidenceLabel[project.evidenceLevel] || project.evidenceLevel}</span>
-                    <button
-                      type="button"
-                      className="card-text-toggle"
-                      aria-label={expandedCardText === `project:${project.slug}` ? "Use standard text size" : "Enlarge card text"}
-                      aria-pressed={expandedCardText === `project:${project.slug}`}
-                      onClick={() => setExpandedCardText((current) => current === `project:${project.slug}` ? null : `project:${project.slug}`)}
-                    >
-                      {expandedCardText === `project:${project.slug}` ? "A-" : "A+"}
-                    </button>
+          <div className="project-grid homepage-project-stack">
+            {featuredProjects.map((project, index) => {
+              const isActive = index === safeActiveProjectIndex;
+              const stackDepth = Math.abs(index - safeActiveProjectIndex);
+
+              return (
+                <article
+                  className={`project-card project-card-${index + 1}${isActive ? " project-card-active" : ""}${expandedCardText === `project:${project.slug}` ? " text-expanded" : ""}`}
+                  data-active={isActive}
+                  data-stack-depth={stackDepth}
+                  key={project.slug}
+                >
+                  <div className={`project-art project-art-${index + 1}`}>
+                    <div className="project-art-tag">{project.category} <span>↗</span></div>
+                    {index === 0 && (
+                      <div className="phishing-graphic">
+                        <div className="scan-ring ring-a" /><div className="scan-ring ring-b" />
+                        <span className="scan-core"><Icon name="shield" size={28} /></span>
+                        <span className="scan-point point-a" /><span className="scan-point point-b" />
+                        <span className="scan-point point-c" /><span className="scan-point point-d" />
+                        <div className="scan-caption">URL SIGNALS <b>ANALYSED</b></div>
+                      </div>
+                    )}
+                    {index === 1 && (
+                      <div className="flow-graphic">
+                        <div className="flow-node"><span>01</span>INBOX</div>
+                        <i />
+                        <div className="flow-node flow-node-active"><span>02</span>n8n</div>
+                        <i />
+                        <div className="flow-node"><span>03</span>DATA</div>
+                        <div className="flow-orbit">AUTOMATED FLOW <span>↗</span></div>
+                      </div>
+                    )}
+                    {index === 2 && (
+                      <div className="cells-graphic">
+                        <div className="cell-grid">{Array.from({ length: 25 }, (_, cell) => <i key={cell} />)}</div>
+                        <div className="cell-label">IMAGE CLASSIFICATION <span>RESEARCH</span></div>
+                      </div>
+                    )}
+                    {index > 2 && (
+                      <div className="archive-graphic">
+                        <div className="archive-big">17<span>k+</span></div>
+                        <div className="archive-lines"><i /><i /><i /><i /></div>
+                        <div className="archive-label">RECORDS CLEANED <span>PYTHON · PANDAS</span></div>
+                      </div>
+                    )}
                   </div>
-                  <h3>{project.title}</h3>
-                  <p>{project.summary}</p>
-                  <div className="stack-tags">{project.stack.slice(0, 4).map((item) => <span key={item}>{item}</span>)}</div>
-                </div>
-              </article>
-            ))}
+                  <div className="project-content">
+                    <div className="project-meta">
+                      <span>{project.projectStatus}</span>
+                      <span>{evidenceLabel[project.evidenceLevel] || project.evidenceLevel}</span>
+                      <button
+                        type="button"
+                        className="card-text-toggle"
+                        aria-label={expandedCardText === `project:${project.slug}` ? "Use standard text size" : "Enlarge card text"}
+                        aria-pressed={expandedCardText === `project:${project.slug}`}
+                        onClick={() => setExpandedCardText((current) => current === `project:${project.slug}` ? null : `project:${project.slug}`)}
+                      >
+                        {expandedCardText === `project:${project.slug}` ? "A-" : "A+"}
+                      </button>
+                    </div>
+                    <h3>{project.title}</h3>
+                    <p>{project.summary}</p>
+                    <div className="stack-tags">{project.stack.slice(0, 4).map((item) => <span key={item}>{item}</span>)}</div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
+          {featuredProjects.length > 1 && (
+            <div
+              aria-label="Navigate selected work"
+              className="project-deck-controls"
+              role="group"
+            >
+              <button
+                aria-label="Previous project"
+                onClick={() =>
+                  setActiveProjectIndex((current) =>
+                    current === 0 ? featuredProjects.length - 1 : current - 1,
+                  )
+                }
+                type="button"
+              >
+                <span aria-hidden="true">←</span> Previous
+              </button>
+              <span aria-live="polite">
+                {safeActiveProjectIndex + 1} / {featuredProjects.length}
+              </span>
+              <button
+                aria-label="Next project"
+                onClick={() =>
+                  setActiveProjectIndex((current) =>
+                    current === featuredProjects.length - 1 ? 0 : current + 1,
+                  )
+                }
+                type="button"
+              >
+                Next <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          )}
           {siteData && siteData.projects.length === 0 && (
             <p className="empty-note">No featured projects are published yet.</p>
           )}
