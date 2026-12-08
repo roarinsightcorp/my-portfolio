@@ -489,10 +489,12 @@ export function LandingPage() {
   const phone = company?.whatsapp || company?.phone || "+234 907 573 4956";
   const phoneDigits = phone.replace(/[^\d+]/g, "");
   const whatsappNumber = phoneDigits.replace(/\D/g, "");
-  const auditUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-    "Hi RoarInsight, I'd like to book a free 15-minute workflow audit. Our biggest workflow bottleneck is: ",
+  const auditUrl = `mailto:audit@roarinsightcorp.com?subject=${encodeURIComponent(
+    "Book a free 15-minute workflow audit",
+  )}&body=${encodeURIComponent(
+    "Hi RoarInsight,\n\nI'd like to book a free 15-minute workflow audit. Our biggest workflow bottleneck is: ",
   )}`;
-  const email = company?.email || "roarinsight.corp@gmail.com";
+  const email = "info@roarinsightcorp.com";
 
   return (
     <main>
@@ -534,7 +536,7 @@ export function LandingPage() {
           <Link href="/shop" onClick={() => setMenuOpen(false)}>Shop</Link>
           <Link href="/academy" onClick={() => setMenuOpen(false)}>Academy</Link>
           <a className="nav-account" href="/login" onClick={() => setMenuOpen(false)}>Sign in</a>
-          <a className="nav-cta" href={auditUrl} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>
+          <a className="nav-cta" href={auditUrl} onClick={() => setMenuOpen(false)}>
             Free 15-minute audit <Icon name="arrow" size={16} />
           </a>
         </nav>
@@ -555,7 +557,7 @@ export function LandingPage() {
             <a className="text-link" href="#projects">
               See what we build <span>↓</span>
             </a>
-            <a className="button button-outline-dark" href={auditUrl} target="_blank" rel="noreferrer">
+            <a className="button button-outline-dark" href={auditUrl}>
               Book a free audit <Icon name="arrow" size={16} />
             </a>
           </div>
@@ -1078,7 +1080,7 @@ export function LandingPage() {
           <p>Tell us the challenge. We’ll help you find a practical next step.</p>
           <div className="cta-actions">
             <a className="button button-dark" href="#configure">Configure a solution <Icon name="arrow" size={17} /></a>
-            <a className="button button-orange" href={auditUrl} target="_blank" rel="noreferrer">Book a free 15-minute audit</a>
+            <a className="button button-orange" href={auditUrl}>Book a free 15-minute audit</a>
           </div>
         </div>
       </section>
