@@ -87,6 +87,8 @@ export class CreateManagedCourseDto extends CreateCourseDto {
   instructorId?: string;
 }
 
+export class UpdateInstructorCourseDto extends PartialType(CreateCourseDto) {}
+
 export class UpdateManagedCourseDto extends PartialType(
   CreateManagedCourseDto,
 ) {}

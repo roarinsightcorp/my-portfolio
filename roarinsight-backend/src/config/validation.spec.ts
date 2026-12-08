@@ -12,7 +12,7 @@ const requiredEnvironment = {
 };
 
 describe('environment validation', () => {
-  it('uses the owner portal origin locally and the deployed frontend in production', () => {
+  it('uses the owner portal origin locally and the custom domain in production', () => {
     const development = validationSchema.validate({
       ...requiredEnvironment,
       NODE_ENV: 'development',
@@ -23,10 +23,10 @@ describe('environment validation', () => {
     });
 
     expect(development.error).toBeUndefined();
-    expect(development.value.FRONTEND_URL).toBe('http://localhost:3010');
+    expect(development.value.FRONTEND_URL).toBe('http://localhost:3002');
     expect(production.error).toBeUndefined();
     expect(production.value.FRONTEND_URL).toBe(
-      'https://roarinsightcorp.vercel.app',
+      'https://roarinsightcorp.com',
     );
   });
 

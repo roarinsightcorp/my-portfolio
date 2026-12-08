@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AdminBusinessIntelligence } from "@/components/admin-business-intelligence";
 import { AdminCatalogManager } from "@/components/admin-catalog-manager";
 import { adminRequest } from "@/lib/admin-api";
+import { PaymentProviderSettings } from "@/components/payment-provider-settings";
 
 type AdminUser = {
   id?: string;
@@ -123,7 +124,8 @@ type PortalTab =
   | "invoices"
   | "payments"
   | "catalog"
-  | "intelligence";
+  | "intelligence"
+  | "payment-settings";
 
 const tabs: { id: PortalTab; label: string }[] = [
   { id: "overview", label: "Overview" },
@@ -134,6 +136,7 @@ const tabs: { id: PortalTab; label: string }[] = [
   { id: "payments", label: "Payments" },
   { id: "catalog", label: "Products & services" },
   { id: "intelligence", label: "Business intelligence" },
+  { id: "payment-settings", label: "Payment providers" },
 ];
 
 const quoteStatuses = [
@@ -484,6 +487,10 @@ export function AdminPortal() {
     user.roles?.includes("MANAGER") &&
     !user.roles.includes("ADMIN") &&
     !user.roles.includes("SUPER_ADMIN");
+  const isOwner = user.roles?.includes("SUPER_ADMIN") ?? false;
+  const visibleTabs = tabs.filter(
+    (tab) => tab.id !== "payment-settings" || isOwner,
+  );
 
   return (
     <main className="admin-page">
@@ -498,7 +505,7 @@ export function AdminPortal() {
         <aside className="admin-sidebar">
           <span className="admin-kicker">{isManager ? "MANAGER WORKSPACE" : "OWNER WORKSPACE"}</span>
           <nav aria-label="Management portal sections">
-            {tabs.map((tab) => (
+            {visibleTabs.map((tab) => (
               <button
                 type="button"
                 key={tab.id}
@@ -563,6 +570,7 @@ export function AdminPortal() {
 
               {activeTab === "catalog" && <AdminCatalogManager />}
               {activeTab === "intelligence" && <AdminBusinessIntelligence />}
+              {activeTab === "payment-settings" && isOwner && <PaymentProviderSettings />}
 
               {activeTab === "quotes" && (
                 <RecordList

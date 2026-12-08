@@ -4,7 +4,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHmac } from 'crypto';
+import { createHmac, timingSafeEqual } from 'crypto';
 import {
   Currency,
   PaymentProvider,
@@ -14,24 +14,44 @@ import {
   GatewayInitResult,
   GatewayVerifyResult,
 } from './payment-gateway.interface';
+import {
+  LoadedPaymentProvider,
+  PaymentProviderSettingsService,
+} from './payment-provider-settings.service';
 
 @Injectable()
 export class PaymentGatewayClient {
-  constructor(private readonly configService: ConfigService) {}
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly providerSettings: PaymentProviderSettingsService,
+  ) {}
+
+  listPublicProviders(currency: Currency) {
+    return this.providerSettings.listPublicProviders(currency);
+  }
+
+  getDefaultProvider(currency: Currency) {
+    return this.providerSettings.getDefaultProvider(currency);
+  }
 
   async initialize(
     provider: PaymentProvider,
     input: GatewayInitInput,
   ): Promise<GatewayInitResult> {
+    if (provider === PaymentProvider.MANUAL) {
+      return { authorizationUrl: undefined };
+    }
+
+    const config = await this.providerSettings.getProvider(provider);
     switch (provider) {
-      case PaymentProvider.MANUAL:
-        return { authorizationUrl: undefined };
       case PaymentProvider.PAYSTACK:
-        return this.initPaystack(input);
+        return this.initPaystack(input, config);
       case PaymentProvider.FLUTTERWAVE:
-        return this.initFlutterwave(input);
+        return this.initFlutterwave(input, config);
       case PaymentProvider.OPAY:
-        return this.initOpay(input);
+        return this.initOpay(input, config);
+      case PaymentProvider.PAYPAL:
+        return this.initPaypal(input, config);
       default:
         throw new BadRequestException(`Unsupported payment provider: ${provider}`);
     }
@@ -40,62 +60,64 @@ export class PaymentGatewayClient {
   async verify(
     provider: PaymentProvider,
     reference: string,
+    providerTransactionId?: string | null,
   ): Promise<GatewayVerifyResult> {
+    if (provider === PaymentProvider.MANUAL) {
+      throw new BadRequestException(
+        'Manual payments must be verified by an administrator.',
+      );
+    }
+
+    const config = await this.providerSettings.getProvider(provider, false);
     switch (provider) {
       case PaymentProvider.PAYSTACK:
-        return this.verifyPaystack(reference);
+        return this.verifyPaystack(reference, config);
       case PaymentProvider.FLUTTERWAVE:
-        return this.verifyFlutterwave(reference);
+        return this.verifyFlutterwave(reference, config);
       case PaymentProvider.OPAY:
-        return this.verifyOpay(reference);
-      case PaymentProvider.MANUAL:
-        throw new BadRequestException(
-          'Manual payments must be verified by an administrator.',
-        );
+        return this.verifyOpay(reference, config);
+      case PaymentProvider.PAYPAL:
+        return this.verifyPaypal(reference, providerTransactionId, config);
       default:
         throw new BadRequestException(`Unsupported payment provider: ${provider}`);
     }
   }
 
-  verifyPaystackSignature(rawBody: string, signature?: string): boolean {
-    const secret = this.configService.get<string>('PAYSTACK_SECRET_KEY');
-    if (!secret || !signature) return false;
-    const hash = createHmac('sha512', secret).update(rawBody).digest('hex');
-    return hash === signature;
+  async verifyPaystackSignature(rawBody: string, signature?: string) {
+    const secret = (await this.providerSettings.getProvider(PaymentProvider.PAYSTACK, false))
+      .credentials.secretKey;
+    return this.verifyHmacSignature(rawBody, signature, secret, 'sha512');
   }
 
-  verifyFlutterwaveSignature(verifHash?: string): boolean {
-    const secret = this.configService.get<string>('FLUTTERWAVE_WEBHOOK_HASH');
-    return Boolean(secret && verifHash && secret === verifHash);
+  async verifyFlutterwaveSignature(verifHash?: string) {
+    const expected = (
+      await this.providerSettings.getProvider(PaymentProvider.FLUTTERWAVE, false)
+    ).credentials.webhookHash;
+    return this.secureStringEqual(expected, verifHash);
   }
 
-  verifyOpaySignature(rawBody: string, signature?: string): boolean {
-    const secret = this.configService.get<string>('OPAY_SECRET_KEY');
-    if (!secret || !signature) return false;
-    const hash = createHmac('sha512', secret).update(rawBody).digest('hex');
-    return hash === signature;
+  async verifyOpaySignature(rawBody: string, signature?: string) {
+    const secret = (await this.providerSettings.getProvider(PaymentProvider.OPAY, false))
+      .credentials.secretKey;
+    return this.verifyHmacSignature(rawBody, signature, secret, 'sha512');
   }
 
-  private async initPaystack(input: GatewayInitInput): Promise<GatewayInitResult> {
-    const secret = this.configService.get<string>('PAYSTACK_SECRET_KEY');
-    if (!secret) {
-      throw new ServiceUnavailableException(
-        'PAYSTACK_SECRET_KEY is not configured in environment.',
-      );
-    }
-
+  private async initPaystack(
+    input: GatewayInitInput,
+    config: LoadedPaymentProvider,
+  ): Promise<GatewayInitResult> {
     const res = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${secret}`,
+        Authorization: `Bearer ${config.credentials.secretKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
         email: input.email,
-        amount: input.amount * 100, // kobo/cents
+        amount: input.amount * 100,
         currency: input.currency,
         reference: input.reference,
-        callback_url: input.callbackUrl,
+        callback_url: this.callbackUrl(input),
         metadata: input.metadata,
       }),
     });
@@ -119,18 +141,14 @@ export class PaymentGatewayClient {
     };
   }
 
-  private async verifyPaystack(reference: string): Promise<GatewayVerifyResult> {
-    const secret = this.configService.get<string>('PAYSTACK_SECRET_KEY');
-    if (!secret) {
-      throw new ServiceUnavailableException(
-        'PAYSTACK_SECRET_KEY is not configured in environment.',
-      );
-    }
-
+  private async verifyPaystack(
+    reference: string,
+    config: LoadedPaymentProvider,
+  ): Promise<GatewayVerifyResult> {
     const res = await fetch(
       `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
       {
-        headers: { Authorization: `Bearer ${secret}` },
+        headers: { Authorization: `Bearer ${config.credentials.secretKey}` },
       },
     );
     const json = (await res.json()) as {
@@ -148,28 +166,19 @@ export class PaymentGatewayClient {
 
   private async initFlutterwave(
     input: GatewayInitInput,
+    config: LoadedPaymentProvider,
   ): Promise<GatewayInitResult> {
-    const secret = this.configService.get<string>('FLUTTERWAVE_SECRET_KEY');
-    if (!secret) {
-      throw new ServiceUnavailableException(
-        'FLUTTERWAVE_SECRET_KEY is not configured in environment.',
-      );
-    }
-
     const res = await fetch('https://api.flutterwave.com/v3/payments', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${secret}`,
+        Authorization: `Bearer ${config.credentials.secretKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
         tx_ref: input.reference,
         amount: input.amount,
         currency: input.currency,
-        redirect_url:
-          input.callbackUrl ??
-          this.configService.get<string>('APP_URL') ??
-          'https://roarinsightcorp.vercel.app',
+        redirect_url: this.callbackUrl(input),
         customer: {
           email: input.email,
           name: input.customerName,
@@ -197,18 +206,12 @@ export class PaymentGatewayClient {
 
   private async verifyFlutterwave(
     reference: string,
+    config: LoadedPaymentProvider,
   ): Promise<GatewayVerifyResult> {
-    const secret = this.configService.get<string>('FLUTTERWAVE_SECRET_KEY');
-    if (!secret) {
-      throw new ServiceUnavailableException(
-        'FLUTTERWAVE_SECRET_KEY is not configured in environment.',
-      );
-    }
-
     const res = await fetch(
       `https://api.flutterwave.com/v3/transactions/verify_by_reference?tx_ref=${encodeURIComponent(reference)}`,
       {
-        headers: { Authorization: `Bearer ${secret}` },
+        headers: { Authorization: `Bearer ${config.credentials.secretKey}` },
       },
     );
     const json = (await res.json()) as {
@@ -226,24 +229,21 @@ export class PaymentGatewayClient {
     };
   }
 
-  private async initOpay(input: GatewayInitInput): Promise<GatewayInitResult> {
-    const publicKey = this.configService.get<string>('OPAY_PUBLIC_KEY');
-    const merchantId = this.configService.get<string>('OPAY_MERCHANT_ID');
+  private async initOpay(
+    input: GatewayInitInput,
+    config: LoadedPaymentProvider,
+  ): Promise<GatewayInitResult> {
     const baseUrl =
-      this.configService.get<string>('OPAY_BASE_URL') ??
-      'https://liveapi.opaycheckout.com';
-
-    if (!publicKey || !merchantId) {
-      throw new ServiceUnavailableException(
-        'OPAY_PUBLIC_KEY and OPAY_MERCHANT_ID must be configured in environment.',
-      );
-    }
+      config.configuration.baseUrl || 'https://liveapi.opaycheckout.com';
+    const appUrl =
+      this.configService.get<string>('APP_URL') ??
+      'http://localhost:3000';
 
     const res = await fetch(`${baseUrl}/api/v1/international/cashier/create`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${publicKey}`,
-        MerchantId: merchantId,
+        Authorization: `Bearer ${config.credentials.publicKey}`,
+        MerchantId: config.credentials.merchantId,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -253,11 +253,8 @@ export class PaymentGatewayClient {
           total: input.amount * 100,
           currency: input.currency,
         },
-        returnUrl:
-          input.callbackUrl ??
-          this.configService.get<string>('APP_URL') ??
-          'https://roarinsightcorp.vercel.app',
-        callbackUrl: `${this.configService.get<string>('APP_URL') ?? 'http://localhost:3000'}/api/v1/commerce/webhooks/opay`,
+        returnUrl: this.callbackUrl(input),
+        callbackUrl: `${appUrl}/api/v1/commerce/webhooks/opay`,
         userInfo: {
           userEmail: input.email,
           userName: input.customerName,
@@ -286,24 +283,17 @@ export class PaymentGatewayClient {
     };
   }
 
-  private async verifyOpay(reference: string): Promise<GatewayVerifyResult> {
-    const secretKey = this.configService.get<string>('OPAY_SECRET_KEY');
-    const merchantId = this.configService.get<string>('OPAY_MERCHANT_ID');
+  private async verifyOpay(
+    reference: string,
+    config: LoadedPaymentProvider,
+  ): Promise<GatewayVerifyResult> {
     const baseUrl =
-      this.configService.get<string>('OPAY_BASE_URL') ??
-      'https://liveapi.opaycheckout.com';
-
-    if (!secretKey || !merchantId) {
-      throw new ServiceUnavailableException(
-        'OPAY_SECRET_KEY and OPAY_MERCHANT_ID must be configured in environment.',
-      );
-    }
-
+      config.configuration.baseUrl || 'https://liveapi.opaycheckout.com';
     const payload = JSON.stringify({
       country: 'NG',
       reference,
     });
-    const signature = createHmac('sha512', secretKey)
+    const signature = createHmac('sha512', config.credentials.secretKey)
       .update(payload)
       .digest('hex');
 
@@ -311,7 +301,7 @@ export class PaymentGatewayClient {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${signature}`,
-        MerchantId: merchantId,
+        MerchantId: config.credentials.merchantId,
         'Content-Type': 'application/json',
       },
       body: payload,
@@ -330,5 +320,164 @@ export class PaymentGatewayClient {
       paymentMethod: json.data?.payMethod,
       raw: json,
     };
+  }
+
+  private async initPaypal(
+    input: GatewayInitInput,
+    config: LoadedPaymentProvider,
+  ): Promise<GatewayInitResult> {
+    if (input.currency !== Currency.USD) {
+      throw new BadRequestException('PayPal checkout is only available for USD invoices.');
+    }
+    const accessToken = await this.paypalAccessToken(config);
+    const apiUrl = this.paypalApiUrl(config);
+    const res = await fetch(`${apiUrl}/v2/checkout/orders`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+        'PayPal-Request-Id': input.reference,
+      },
+      body: JSON.stringify({
+        intent: 'CAPTURE',
+        purchase_units: [
+          {
+            reference_id: input.reference,
+            custom_id: input.reference,
+            amount: {
+              currency_code: input.currency,
+              value: input.amount.toFixed(2),
+            },
+          },
+        ],
+        application_context: {
+          return_url: this.callbackUrl(input),
+          cancel_url: this.callbackUrl(input),
+          user_action: 'PAY_NOW',
+        },
+      }),
+    });
+    const json = (await res.json()) as {
+      id?: string;
+      message?: string;
+      links?: { rel?: string; href?: string }[];
+    };
+    const approvalUrl = json.links?.find((link) => link.rel === 'approve')?.href;
+    if (!res.ok || !json.id || !approvalUrl) {
+      throw new BadRequestException(json.message ?? 'PayPal checkout could not be initialized.');
+    }
+    return {
+      authorizationUrl: approvalUrl,
+      providerTransactionId: json.id,
+      raw: json,
+    };
+  }
+
+  private async verifyPaypal(
+    reference: string,
+    orderId: string | null | undefined,
+    config: LoadedPaymentProvider,
+  ): Promise<GatewayVerifyResult> {
+    if (!orderId) {
+      throw new ServiceUnavailableException('The PayPal order reference is missing.');
+    }
+    const accessToken = await this.paypalAccessToken(config);
+    const res = await fetch(
+      `${this.paypalApiUrl(config)}/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          'PayPal-Request-Id': reference,
+        },
+        body: '{}',
+      },
+    );
+    const json = (await res.json()) as {
+      id?: string;
+      status?: string;
+      message?: string;
+      purchase_units?: {
+        custom_id?: string;
+        payments?: {
+          captures?: { id?: string; status?: string; payment_source?: { paypal?: unknown } }[];
+        };
+      }[];
+    };
+    const purchaseUnit = json.purchase_units?.[0];
+    const capture = purchaseUnit?.payments?.captures?.[0];
+    return {
+      success: Boolean(
+        res.ok &&
+          purchaseUnit?.custom_id === reference &&
+          json.status === 'COMPLETED' &&
+          capture?.status === 'COMPLETED',
+      ),
+      providerTransactionId: capture?.id ?? json.id,
+      paymentMethod: 'PAYPAL',
+      raw: json,
+    };
+  }
+
+  private async paypalAccessToken(config: LoadedPaymentProvider) {
+    const credentials = config.credentials;
+    const authorization = Buffer.from(
+      `${credentials.clientId}:${credentials.clientSecret}`,
+    ).toString('base64');
+    const res = await fetch(`${this.paypalApiUrl(config)}/v1/oauth2/token`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${authorization}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: 'grant_type=client_credentials',
+    });
+    const json = (await res.json()) as {
+      access_token?: string;
+      error_description?: string;
+    };
+    if (!res.ok || !json.access_token) {
+      throw new ServiceUnavailableException(
+        json.error_description ?? 'PayPal authentication failed.',
+      );
+    }
+    return json.access_token;
+  }
+
+  private paypalApiUrl(config: LoadedPaymentProvider) {
+    return config.configuration.mode === 'sandbox'
+      ? 'https://api-m.sandbox.paypal.com'
+      : 'https://api-m.paypal.com';
+  }
+
+  private callbackUrl(input: GatewayInitInput) {
+    const fallback =
+      this.configService.get<string>('FRONTEND_URL') ??
+      'http://localhost:3002/checkout/return';
+    const url = new URL(input.callbackUrl ?? fallback);
+    url.searchParams.set('reference', input.reference);
+    return url.toString();
+  }
+
+  private verifyHmacSignature(
+    rawBody: string,
+    signature: string | undefined,
+    secret: string | undefined,
+    algorithm: 'sha512',
+  ) {
+    if (!secret || !signature) return false;
+    const expected = createHmac(algorithm, secret).update(rawBody).digest('hex');
+    return this.secureStringEqual(expected, signature);
+  }
+
+  private secureStringEqual(expected?: string, actual?: string) {
+    if (!expected || !actual) return false;
+    const expectedBuffer = Buffer.from(expected);
+    const actualBuffer = Buffer.from(actual);
+    return (
+      expectedBuffer.length === actualBuffer.length &&
+      timingSafeEqual(expectedBuffer, actualBuffer)
+    );
   }
 }

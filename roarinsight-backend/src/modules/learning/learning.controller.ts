@@ -12,6 +12,9 @@ import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { CurrentUser } from '../identity/decorators/current-user.decorator';
 import { Permissions } from '../identity/decorators/permissions.decorator';
 import { Public } from '../identity/decorators/public.decorator';
+import { Roles } from '../identity/decorators/roles.decorator';
+import { RoleName } from '../../common/constants/roles';
+import { AuthenticatedUser } from '../identity/interfaces/authenticated-user.interface';
 import { LessonVideoUploadDto } from '../media/dto';
 import {
   CreateCourseDto,
@@ -21,6 +24,7 @@ import {
   GradeSubmissionDto,
   SubmitAssignmentDto,
   SubmitQuizAttemptDto,
+  UpdateInstructorCourseDto,
   UpdateManagedCourseDto,
 } from './dto/learning.dto';
 import { LearningService } from './learning.service';
@@ -47,6 +51,7 @@ export class LearningController {
 
   @ApiBearerAuth()
   @Permissions('learning.courses.read')
+  @Roles(RoleName.ADMIN, RoleName.MANAGER)
   @Get('management/courses')
   @ApiOperation({ summary: 'List courses and instructors for catalog managers' })
   listManagedCourses() {
@@ -55,6 +60,7 @@ export class LearningController {
 
   @ApiBearerAuth()
   @Permissions('learning.courses.create')
+  @Roles(RoleName.ADMIN, RoleName.MANAGER)
   @Post('management/courses')
   @ApiOperation({ summary: 'Create a course' })
   createManagedCourse(
@@ -66,6 +72,7 @@ export class LearningController {
 
   @ApiBearerAuth()
   @Permissions('learning.courses.update')
+  @Roles(RoleName.ADMIN, RoleName.MANAGER)
   @Patch('management/courses/:id')
   @ApiOperation({ summary: 'Update a course' })
   updateManagedCourse(
@@ -77,10 +84,42 @@ export class LearningController {
 
   @ApiBearerAuth()
   @Permissions('learning.courses.delete')
+  @Roles(RoleName.ADMIN, RoleName.MANAGER)
   @Delete('management/courses/:id')
   @ApiOperation({ summary: 'Archive a course' })
   deleteManagedCourse(@Param('id') id: string) {
     return this.learningService.deleteManagedCourse(id);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.courses.read')
+  @Roles(RoleName.INSTRUCTOR)
+  @Get('instructor/courses')
+  @ApiOperation({ summary: 'List courses owned by the current instructor' })
+  listInstructorCourses(@CurrentUser('id') instructorId: string) {
+    return this.learningService.listInstructorCourses(instructorId);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.courses.update')
+  @Roles(RoleName.INSTRUCTOR)
+  @Patch('instructor/courses/:id')
+  @ApiOperation({ summary: 'Update a course owned by the current instructor' })
+  updateInstructorCourse(
+    @Param('id') id: string,
+    @CurrentUser() instructor: AuthenticatedUser,
+    @Body() dto: UpdateInstructorCourseDto,
+  ) {
+    return this.learningService.updateInstructorCourse(id, instructor, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.assignments.grade')
+  @Roles(RoleName.INSTRUCTOR)
+  @Get('instructor/submissions')
+  @ApiOperation({ summary: 'List assignment submissions for instructor courses' })
+  listInstructorSubmissions(@CurrentUser('id') instructorId: string) {
+    return this.learningService.listInstructorSubmissions(instructorId);
   }
 
   @ApiBearerAuth()
@@ -100,9 +139,10 @@ export class LearningController {
   @ApiOperation({ summary: 'Add a module to a course' })
   addModule(
     @Param('courseId') courseId: string,
+    @CurrentUser() actor: AuthenticatedUser,
     @Body() dto: CreateModuleDto,
   ) {
-    return this.learningService.addModule(courseId, dto);
+    return this.learningService.addModule(courseId, actor, dto);
   }
 
   @ApiBearerAuth()
@@ -111,9 +151,10 @@ export class LearningController {
   @ApiOperation({ summary: 'Add a lesson to a course module' })
   addLesson(
     @Param('moduleId') moduleId: string,
+    @CurrentUser() actor: AuthenticatedUser,
     @Body() dto: CreateLessonDto,
   ) {
-    return this.learningService.addLesson(moduleId, dto);
+    return this.learningService.addLesson(moduleId, actor, dto);
   }
 
   @ApiBearerAuth()
@@ -207,10 +248,10 @@ export class LearningController {
   @ApiOperation({ summary: 'Grade a student assignment submission (Instructor/Admin)' })
   gradeSubmission(
     @Param('submissionId') submissionId: string,
-    @CurrentUser('id') graderId: string,
+    @CurrentUser() grader: AuthenticatedUser,
     @Body() dto: GradeSubmissionDto,
   ) {
-    return this.learningService.gradeSubmission(submissionId, graderId, dto);
+    return this.learningService.gradeSubmission(submissionId, grader, dto);
   }
 
   @Public()

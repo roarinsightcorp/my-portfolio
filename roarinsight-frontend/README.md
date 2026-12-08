@@ -18,7 +18,7 @@ features, estimates and quote requests use the NestJS API.
    npm run dev
    ```
 
-The default API base is `http://localhost:8000/api/v1`. Prices are indicative
+The default API base is `http://localhost:3000/api/v1`. Prices are indicative
 starting estimates; the backend calculates totals and creates quote requests.
 External AI, hosting, messaging and provider usage may be billed separately.
 
@@ -73,12 +73,12 @@ where to show pages, and indexing or ranking cannot be guaranteed.
 
 To connect Google Search Console:
 
-1. Add the URL-prefix property `https://roarinsightcorp.vercel.app/` in Google Search Console.
+1. Add the URL-prefix property `https://roarinsightcorp.com/` in Google Search Console.
 2. Choose HTML-tag verification and copy the token value from the `content` attribute.
 3. Add it as `GOOGLE_SITE_VERIFICATION` in the frontend's Vercel project environment variables
    for Production, then redeploy.
 4. Return to Search Console and verify ownership. Submit
-   `https://roarinsightcorp.vercel.app/sitemap.xml`, then use URL Inspection to request crawling
+   `https://roarinsightcorp.com/sitemap.xml`, then use URL Inspection to request crawling
    for the homepage and important service, shop, and academy pages.
 
 Do not send account passwords or verification codes through chat. If you later connect a

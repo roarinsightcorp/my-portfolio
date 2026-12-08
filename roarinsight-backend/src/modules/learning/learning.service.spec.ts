@@ -2,13 +2,20 @@ import { PrismaService } from '../../database/prisma.service';
 import {
   EnrollmentStatus,
   PublishStatus,
+  UserStatus,
 } from '../../../generated/prisma/client';
+import { AuthenticatedUser } from '../identity/interfaces/authenticated-user.interface';
 import { LearningService } from './learning.service';
 
 describe('LearningService', () => {
   let service: LearningService;
   const mockPrisma = {
     course: {
+      findMany: jest.fn(),
+      findUnique: jest.fn(),
+      update: jest.fn(),
+    },
+    assignmentSubmission: {
       findUnique: jest.fn(),
       update: jest.fn(),
     },
@@ -24,6 +31,18 @@ describe('LearningService', () => {
       {} as never,
     );
   });
+
+  function instructor(id: string): AuthenticatedUser {
+    return {
+      id,
+      email: `${id}@example.com`,
+      username: id,
+      status: UserStatus.ACTIVE,
+      roles: ['INSTRUCTOR'],
+      sessionId: 'session-1',
+      jwtId: 'jwt-1',
+    };
+  }
 
   it('scores quiz attempts accurately and marks pass/fail', async () => {
     mockPrisma.quiz.findUnique.mockResolvedValue({
@@ -106,5 +125,45 @@ describe('LearningService', () => {
     await expect(
       service.getEnrolledCourse('student-1', 'practical-ai'),
     ).rejects.toThrow('Enrolled course not found.');
+  });
+
+  it('limits instructor grading to submissions from their own courses', async () => {
+    mockPrisma.assignmentSubmission.findUnique.mockResolvedValue({
+      id: 'submission-1',
+      assignment: {
+        maxScore: 100,
+        course: { instructorId: 'another-instructor' },
+      },
+    });
+
+    await expect(
+      service.gradeSubmission(
+        'submission-1',
+        instructor('instructor-1'),
+        { score: 80 },
+      ),
+    ).rejects.toThrow('You can only manage your own courses.');
+
+    expect(mockPrisma.assignmentSubmission.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects grades above the assignment maximum', async () => {
+    mockPrisma.assignmentSubmission.findUnique.mockResolvedValue({
+      id: 'submission-1',
+      assignment: {
+        maxScore: 50,
+        course: { instructorId: 'instructor-1' },
+      },
+    });
+
+    await expect(
+      service.gradeSubmission(
+        'submission-1',
+        instructor('instructor-1'),
+        { score: 51 },
+      ),
+    ).rejects.toThrow('The score cannot exceed the assignment maximum.');
+
+    expect(mockPrisma.assignmentSubmission.update).not.toHaveBeenCalled();
   });
 });

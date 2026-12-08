@@ -142,11 +142,21 @@ export function LoginPage() {
     setBusy(true);
     const data = new FormData(event.currentTarget);
     try {
-      await authRequest("login", "POST", {
+      const result = await authRequest("login", "POST", {
         identifier: String(data.get("identifier") ?? ""),
         password: String(data.get("password") ?? ""),
       });
-      router.replace("/account");
+      const roles = result.user?.roles ?? [];
+      const hasManagementRole = roles.some((role) =>
+        ["SUPER_ADMIN", "ADMIN", "MANAGER"].includes(role),
+      );
+      router.replace(
+        !hasManagementRole && roles.includes("INSTRUCTOR")
+          ? "/instructor"
+          : !hasManagementRole && roles.includes("AUTHOR")
+            ? "/author"
+            : "/account",
+      );
       router.refresh();
     } catch (requestError) {
       setError(

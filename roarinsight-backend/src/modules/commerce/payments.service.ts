@@ -27,9 +27,69 @@ import {
 import { PaymentGatewayClient } from './gateways/payment-gateway.client';
 
 const PAYMENT_LINK_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const INSTALLMENT_MONTHS = [1, 3, 6, 12] as const;
+
+type InstallmentMonths = (typeof INSTALLMENT_MONTHS)[number];
+
+function installmentSchedule(total: number, months: number): number[] {
+  const baseAmount = Math.floor(total / months);
+  const remainder = total % months;
+  return Array.from(
+    { length: months },
+    (_, index) => baseAmount + (index < remainder ? 1 : 0),
+  );
+}
+
+function installmentProgress(
+  total: number,
+  amountPaid: number,
+  months: number,
+  startedAt?: Date | null,
+) {
+  const schedule = installmentSchedule(total, months);
+  let completedPayments = 0;
+  let scheduledAmountPaid = 0;
+
+  while (
+    completedPayments < schedule.length &&
+    scheduledAmountPaid + schedule[completedPayments] <= amountPaid
+  ) {
+    scheduledAmountPaid += schedule[completedPayments];
+    completedPayments += 1;
+  }
+
+  const remaining = Math.max(0, total - amountPaid);
+  const minimumPayment =
+    completedPayments === schedule.length
+      ? 0
+      : Math.min(
+          remaining,
+          scheduledAmountPaid + schedule[completedPayments] - amountPaid,
+        );
+
+  let nextPaymentDueAt: Date | null = null;
+  if (startedAt && completedPayments < schedule.length) {
+    nextPaymentDueAt = new Date(startedAt);
+    const dayOfMonth = nextPaymentDueAt.getDate();
+    nextPaymentDueAt.setDate(1);
+    nextPaymentDueAt.setMonth(nextPaymentDueAt.getMonth() + completedPayments);
+    const lastDayOfMonth = new Date(
+      nextPaymentDueAt.getFullYear(),
+      nextPaymentDueAt.getMonth() + 1,
+      0,
+    ).getDate();
+    nextPaymentDueAt.setDate(Math.min(dayOfMonth, lastDayOfMonth));
+  }
+
+  return { minimumPayment, nextPaymentDueAt };
+}
 
 function hashPaymentToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
+}
+
+function isInstallmentMonths(value: number): value is InstallmentMonths {
+  return INSTALLMENT_MONTHS.some((months) => months === value);
 }
 
 @Injectable()
@@ -152,20 +212,65 @@ export class PaymentsService {
 
   async getPublicPaymentLink(token: string) {
     const invoice = await this.findInvoiceByPaymentToken(token);
+    const amountRemaining = Math.max(0, invoice.amountDue - invoice.amountPaid);
+    const paymentProviders = await this.gatewayClient.listPublicProviders(
+      invoice.currency,
+    );
+    const paymentCount = await this.prisma.payment.count({
+      where: { invoiceId: invoice.id },
+    });
+    const availablePlans = invoice.quoteId
+      ? INSTALLMENT_MONTHS.filter(
+          (months) => months === 1 || invoice.amountDue >= months,
+        )
+      : [1];
+    const selectedInstallmentMonths = invoice.installmentMonths ?? 1;
+
     return {
       invoiceNumber: invoice.invoiceNumber,
       currency: invoice.currency,
       amountDue: invoice.amountDue,
       amountPaid: invoice.amountPaid,
-      amountRemaining: Math.max(0, invoice.amountDue - invoice.amountPaid),
+      amountRemaining,
       status: invoice.status,
       lineItems: invoice.lineItems,
       dueDate: invoice.dueDate,
       expiresAt: invoice.paymentTokenExpiresAt,
+      paymentProviders,
+      defaultProvider: paymentProviders.find((provider) => provider.isDefault)
+        ?.provider,
+      installmentMonths: selectedInstallmentMonths,
+      installmentPlanLocked: paymentCount > 0,
+      installmentPlans: availablePlans.map((months) => ({
+        months,
+        minimumPayment:
+          months === 1
+            ? amountRemaining
+            : installmentProgress(
+                invoice.amountDue,
+                invoice.amountPaid,
+                months,
+                invoice.installmentStartedAt,
+              ).minimumPayment,
+        nextPaymentDueAt:
+          months === 1
+            ? null
+            : installmentProgress(
+                invoice.amountDue,
+                invoice.amountPaid,
+                months,
+                invoice.installmentStartedAt,
+              ).nextPaymentDueAt,
+      })),
     };
   }
 
-  async initializePublicPaymentLink(token: string) {
+  async initializePublicPaymentLink(
+    token: string,
+    requestedMonths?: number,
+    requestedAmount?: number,
+    requestedProvider?: PaymentProvider,
+  ) {
     const invoice = await this.findInvoiceByPaymentToken(token);
     if (
       invoice.status === InvoiceStatus.PAID ||
@@ -175,11 +280,90 @@ export class PaymentsService {
       throw new BadRequestException('This invoice has no remaining balance.');
     }
 
-    const payment = await this.initializePayment(null, {
-      invoiceId: invoice.id,
-      provider: PaymentProvider.PAYSTACK,
-      callbackUrl: new URL(`/pay/${token}`, this.getFrontendOrigin()).toString(),
+    const paymentCount = await this.prisma.payment.count({
+      where: { invoiceId: invoice.id },
     });
+    const installmentMonths = requestedMonths ?? invoice.installmentMonths ?? 1;
+    if (!isInstallmentMonths(installmentMonths)) {
+      throw new BadRequestException('Choose a supported payment plan.');
+    }
+    if (installmentMonths > 1 && !invoice.quoteId) {
+      throw new BadRequestException(
+        'Installment plans are only available for approved solution quotes.',
+      );
+    }
+    if (installmentMonths > 1 && invoice.amountDue < installmentMonths) {
+      throw new BadRequestException(
+        'This invoice total is too small for the selected installment plan.',
+      );
+    }
+    if (
+      paymentCount > 0 &&
+      (invoice.installmentMonths == null
+        ? installmentMonths !== 1
+        : installmentMonths !== invoice.installmentMonths)
+    ) {
+      throw new BadRequestException(
+        'The payment plan cannot be changed after a payment attempt has started.',
+      );
+    }
+
+    const amountRemaining = invoice.amountDue - invoice.amountPaid;
+    const minimumPayment =
+      installmentMonths === 1
+        ? amountRemaining
+        : installmentProgress(
+            invoice.amountDue,
+            invoice.amountPaid,
+            installmentMonths,
+            invoice.installmentStartedAt,
+          ).minimumPayment;
+    const amount = requestedAmount ?? minimumPayment;
+    if (
+      !Number.isInteger(amount) ||
+      amount < minimumPayment ||
+      amount > amountRemaining ||
+      (installmentMonths === 1 && amount !== amountRemaining)
+    ) {
+      throw new BadRequestException(
+        `Enter an amount between ${minimumPayment} and ${amountRemaining}.`,
+      );
+    }
+
+    if (invoice.installmentMonths !== installmentMonths) {
+      await this.prisma.invoice.update({
+        where: { id: invoice.id },
+        data: {
+          installmentMonths,
+          ...(invoice.amountPaid === 0 ? { installmentStartedAt: null } : {}),
+        },
+      });
+    }
+
+    const paymentProviders = await this.gatewayClient.listPublicProviders(
+      invoice.currency,
+    );
+    const provider =
+      requestedProvider ??
+      paymentProviders.find((candidate) => candidate.isDefault)?.provider;
+    if (!provider || !paymentProviders.some((candidate) => candidate.provider === provider)) {
+      throw new BadRequestException(
+        'Choose an enabled payment provider for this invoice currency.',
+      );
+    }
+
+    const payment = await this.initializePayment(
+      null,
+      {
+        invoiceId: invoice.id,
+        provider,
+        callbackUrl: new URL(
+          `/pay/${token}`,
+          this.getFrontendOrigin(),
+        ).toString(),
+      },
+      amount,
+    );
     return {
       reference: payment.reference,
       authorizationUrl: payment.authorizationUrl,
@@ -194,8 +378,7 @@ export class PaymentsService {
     });
     if (
       !payment ||
-      payment.invoiceId !== invoice.id ||
-      payment.provider !== PaymentProvider.PAYSTACK
+      payment.invoiceId !== invoice.id
     ) {
       throw new NotFoundException('Payment reference not found.');
     }
@@ -238,7 +421,11 @@ export class PaymentsService {
     };
   }
 
-  async initializePayment(userId: string | null, dto: InitializePaymentDto) {
+  async initializePayment(
+    userId: string | null,
+    dto: InitializePaymentDto,
+    amountOverride?: number,
+  ) {
     if (Boolean(dto.invoiceId) === Boolean(dto.orderId)) {
       throw new BadRequestException(
         'Provide exactly one of invoiceId or orderId.',
@@ -273,13 +460,23 @@ export class PaymentsService {
       throw new BadRequestException('This invoice or order is not payable.');
     }
 
-    const amount = invoice
+    const amountRemaining = invoice
       ? Math.max(0, invoice.amountDue - invoice.amountPaid)
       : (order?.total ?? 0);
 
-    if (amount <= 0) {
+    if (amountRemaining <= 0) {
       throw new BadRequestException('Nothing left to pay.');
     }
+    if (
+      amountOverride !== undefined &&
+      (!invoice ||
+        !Number.isInteger(amountOverride) ||
+        amountOverride <= 0 ||
+        amountOverride > amountRemaining)
+    ) {
+      throw new BadRequestException('The payment amount is invalid.');
+    }
+    const amount = amountOverride ?? amountRemaining;
 
     const currency = invoice?.currency ?? order!.currency;
     const user = userId
@@ -294,8 +491,10 @@ export class PaymentsService {
       (user?.profile ? `${user.profile.firstName} ${user.profile.lastName}` : user?.username ?? 'Client');
 
     const reference = `RIC-PAY-${Date.now()}-${randomBytes(3).toString('hex').toUpperCase()}`;
+    const provider =
+      dto.provider ?? (await this.gatewayClient.getDefaultProvider(currency));
 
-    const gatewayResult = await this.gatewayClient.initialize(dto.provider, {
+    const gatewayResult = await this.gatewayClient.initialize(provider, {
       reference,
       amount,
       currency,
@@ -314,7 +513,7 @@ export class PaymentsService {
         orderId: order?.id,
         invoiceId: invoice?.id,
         userId: userId ?? undefined,
-        provider: dto.provider,
+        provider,
         reference,
         providerTransactionId: gatewayResult.providerTransactionId,
         amount,
@@ -339,7 +538,11 @@ export class PaymentsService {
       return payment;
     }
 
-    const result = await this.gatewayClient.verify(payment.provider, reference);
+    const result = await this.gatewayClient.verify(
+      payment.provider,
+      reference,
+      payment.providerTransactionId,
+    );
     if (!result.success) {
       await this.prisma.payment.updateMany({
         where: {
@@ -387,7 +590,7 @@ export class PaymentsService {
     signature?: string,
   ) {
     if (provider === PaymentProvider.PAYSTACK) {
-      if (!this.gatewayClient.verifyPaystackSignature(rawBody, signature)) {
+      if (!(await this.gatewayClient.verifyPaystackSignature(rawBody, signature))) {
         throw new UnauthorizedException('Invalid Paystack webhook signature.');
       }
       const event = payload.event as string | undefined;
@@ -421,7 +624,7 @@ export class PaymentsService {
     }
 
     if (provider === PaymentProvider.FLUTTERWAVE) {
-      if (!this.gatewayClient.verifyFlutterwaveSignature(signature)) {
+      if (!(await this.gatewayClient.verifyFlutterwaveSignature(signature))) {
         throw new UnauthorizedException('Invalid Flutterwave webhook signature.');
       }
       const data = payload.data as { tx_ref?: string; status?: string; id?: number; payment_type?: string } | undefined;
@@ -441,7 +644,7 @@ export class PaymentsService {
     }
 
     if (provider === PaymentProvider.OPAY) {
-      if (!this.gatewayClient.verifyOpaySignature(rawBody, signature)) {
+      if (!(await this.gatewayClient.verifyOpaySignature(rawBody, signature))) {
         throw new UnauthorizedException('Invalid OPay webhook signature.');
       }
       const data = payload.payload as { reference?: string; status?: string; orderNo?: string; payMethod?: string } | undefined;
@@ -506,6 +709,12 @@ export class PaymentsService {
                 ? InvoiceStatus.PAID
                 : InvoiceStatus.PARTIALLY_PAID,
               paidAt: fullyPaid ? new Date() : null,
+              ...(invoice.installmentMonths &&
+              invoice.installmentMonths > 1 &&
+              newAmountPaid < invoice.amountDue &&
+              !invoice.installmentStartedAt
+                ? { installmentStartedAt: new Date() }
+                : {}),
             },
           });
         }

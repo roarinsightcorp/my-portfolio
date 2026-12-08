@@ -34,7 +34,7 @@ const permissionDefinitions: Record<string, Record<string, readonly string[]>> =
     orders: ["read", "create", "update", "refund", "cancel"],
     invoices: ["read", "create", "update", "void"],
     carts: ["read", "update"],
-    payments: ["read", "verify", "refund"],
+    payments: ["read", "verify", "refund", "configure"],
     coupons: ["read", "create", "update", "delete"],
   },
 

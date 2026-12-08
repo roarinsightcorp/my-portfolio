@@ -15,15 +15,35 @@ export const validationSchema = Joi.object({
     is: 'production',
     then: Joi.string()
       .uri({ scheme: ['https'] })
-      .default('https://roarinsightcorp.vercel.app'),
+      .default('https://roarinsightcorp.com'),
     otherwise: Joi.string()
       .uri({ scheme: ['http', 'https'] })
-      .default('http://localhost:3010'),
+      .default('http://localhost:3002'),
   }),
 
   RESEND_API_KEY: Joi.string().allow('').optional(),
 
   EMAIL_FROM: Joi.string().allow('').optional(),
+
+  PAYSTACK_SECRET_KEY: Joi.string().allow('').optional(),
+
+  FLUTTERWAVE_SECRET_KEY: Joi.string().allow('').optional(),
+
+  FLUTTERWAVE_WEBHOOK_HASH: Joi.string().allow('').optional(),
+
+  OPAY_PUBLIC_KEY: Joi.string().allow('').optional(),
+
+  OPAY_SECRET_KEY: Joi.string().allow('').optional(),
+
+  OPAY_MERCHANT_ID: Joi.string().allow('').optional(),
+
+  OPAY_BASE_URL: Joi.string().allow('').optional(),
+
+  PAYPAL_CLIENT_ID: Joi.string().allow('').optional(),
+
+  PAYPAL_CLIENT_SECRET: Joi.string().allow('').optional(),
+
+  PAYPAL_MODE: Joi.string().valid('sandbox', 'live').default('live'),
 
   R2_ACCOUNT_ID: Joi.string().allow('').optional(),
 
@@ -52,6 +72,8 @@ export const validationSchema = Joi.object({
   JWT_REFRESH_SECRET: Joi.string().min(32).required(),
 
   JWT_REFRESH_EXPIRES_IN: Joi.string().required(),
+
+  PAYMENT_CONFIG_ENCRYPTION_KEY: Joi.string().allow('').optional(),
 
   BCRYPT_ROUNDS: Joi.number().default(12),
 

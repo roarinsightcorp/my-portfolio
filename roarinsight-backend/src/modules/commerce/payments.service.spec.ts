@@ -36,7 +36,7 @@ describe('PaymentsService', () => {
   let paymentStatus: PaymentStatus;
   let service: PaymentsService;
   let prisma: {
-    payment: { findUnique: jest.Mock; create: jest.Mock };
+    payment: { findUnique: jest.Mock; create: jest.Mock; count: jest.Mock };
     invoice: { findUnique: jest.Mock; update: jest.Mock };
     user: { findUnique: jest.Mock };
     $transaction: jest.Mock;
@@ -52,6 +52,8 @@ describe('PaymentsService', () => {
     verifyPaystackSignature: jest.Mock;
     verify: jest.Mock;
     initialize: jest.Mock;
+    listPublicProviders: jest.Mock;
+    getDefaultProvider: jest.Mock;
   };
   let emailService: {
     assertConfigured: jest.Mock;
@@ -97,6 +99,7 @@ describe('PaymentsService', () => {
           status: paymentStatus,
         })),
         create: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
         updateMany: jest.fn(async ({ where, data }) => {
           const currentStatus = paymentStatus;
           if (
@@ -135,6 +138,14 @@ describe('PaymentsService', () => {
       verifyPaystackSignature: jest.fn().mockReturnValue(true),
       verify: jest.fn(),
       initialize: jest.fn(),
+      listPublicProviders: jest.fn().mockResolvedValue([
+        {
+          provider: PaymentProvider.PAYSTACK,
+          label: 'Paystack',
+          isDefault: true,
+        },
+      ]),
+      getDefaultProvider: jest.fn().mockResolvedValue(PaymentProvider.PAYSTACK),
     };
     emailService = {
       assertConfigured: jest.fn(),
@@ -292,10 +303,10 @@ describe('PaymentsService', () => {
     gateway.initialize.mockResolvedValue({
       authorizationUrl: 'https://checkout.paystack.com/example',
     });
-    prisma.payment.create.mockImplementation(async ({ data }) => ({
-      ...data,
-      reference: payment.reference,
-    }));
+    prisma.payment.create.mockResolvedValue({
+      ...payment,
+      authorizationUrl: 'https://checkout.paystack.com/example',
+    });
 
     const result = await service.initializePublicPaymentLink(token);
 
@@ -313,6 +324,171 @@ describe('PaymentsService', () => {
     expect(result.authorizationUrl).toBe(
       'https://checkout.paystack.com/example',
     );
+  });
+
+  it('offers monthly installments only for solution quote invoices', async () => {
+    const token = 'b'.repeat(64);
+    const linkedInvoice = {
+      id: 'invoice-1',
+      invoiceNumber: 'RIC-INV-1',
+      quoteId: 'quote-1',
+      currency: Currency.NGN,
+      amountDue: 12000,
+      amountPaid: 0,
+      status: 'ISSUED',
+      lineItems: [],
+      paymentTokenHash: createHash('sha256').update(token).digest('hex'),
+      paymentTokenExpiresAt: new Date(Date.now() + 60_000),
+      installmentMonths: null,
+      installmentStartedAt: null,
+    };
+    prisma.invoice.findUnique.mockResolvedValue(linkedInvoice);
+
+    const result = await service.getPublicPaymentLink(token);
+
+    expect(result.installmentPlans).toEqual([
+      { months: 1, minimumPayment: 12000, nextPaymentDueAt: null },
+      { months: 3, minimumPayment: 4000, nextPaymentDueAt: null },
+      { months: 6, minimumPayment: 2000, nextPaymentDueAt: null },
+      { months: 12, minimumPayment: 1000, nextPaymentDueAt: null },
+    ]);
+  });
+
+  it('reduces the next minimum when the customer pays ahead', async () => {
+    const token = 'f'.repeat(64);
+    prisma.invoice.findUnique.mockResolvedValue({
+      id: 'invoice-1',
+      invoiceNumber: 'RIC-INV-1',
+      quoteId: 'quote-1',
+      currency: Currency.NGN,
+      amountDue: 12000,
+      amountPaid: 5000,
+      status: 'PARTIALLY_PAID',
+      lineItems: [],
+      paymentTokenHash: createHash('sha256').update(token).digest('hex'),
+      paymentTokenExpiresAt: new Date(Date.now() + 60_000),
+      installmentMonths: 3,
+      installmentStartedAt: new Date('2026-01-15T00:00:00.000Z'),
+    });
+
+    const result = await service.getPublicPaymentLink(token);
+
+    expect(
+      result.installmentPlans.find((plan) => plan.months === 3)
+        ?.minimumPayment,
+    ).toBe(3000);
+    expect(
+      result.installmentPlans.find((plan) => plan.months === 3)
+        ?.nextPaymentDueAt,
+    ).toEqual(new Date('2026-02-15T00:00:00.000Z'));
+  });
+
+  it('allows an installment customer to pay above the scheduled minimum', async () => {
+    const token = 'c'.repeat(64);
+    const linkedInvoice = {
+      id: 'invoice-1',
+      invoiceNumber: 'RIC-INV-1',
+      quoteId: 'quote-1',
+      userId: 'owner-1',
+      orderId: null,
+      currency: Currency.NGN,
+      amountDue: 12000,
+      amountPaid: 0,
+      status: 'ISSUED',
+      clientEmail: 'customer@example.com',
+      clientName: 'Customer',
+      paymentTokenHash: createHash('sha256').update(token).digest('hex'),
+      paymentTokenExpiresAt: new Date(Date.now() + 60_000),
+      installmentMonths: null,
+      installmentStartedAt: null,
+    };
+    prisma.invoice.findUnique.mockResolvedValue(linkedInvoice);
+    gateway.initialize.mockResolvedValue({
+      authorizationUrl: 'https://checkout.paystack.com/example',
+    });
+    prisma.payment.create.mockResolvedValue({
+      ...payment,
+      amount: 5000,
+      authorizationUrl: 'https://checkout.paystack.com/example',
+    });
+
+    await service.initializePublicPaymentLink(token, 3, 5000);
+
+    expect(prisma.invoice.update).toHaveBeenCalledWith({
+      where: { id: 'invoice-1' },
+      data: { installmentMonths: 3, installmentStartedAt: null },
+    });
+    expect(gateway.initialize).toHaveBeenCalledWith(
+      PaymentProvider.PAYSTACK,
+      expect.objectContaining({ amount: 5000 }),
+    );
+    expect(prisma.payment.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ amount: 5000 }),
+      }),
+    );
+  });
+
+  it('rejects installment payments below the scheduled minimum', async () => {
+    const token = 'd'.repeat(64);
+    prisma.invoice.findUnique.mockResolvedValue({
+      id: 'invoice-1',
+      quoteId: 'quote-1',
+      amountDue: 12000,
+      amountPaid: 0,
+      status: 'ISSUED',
+      paymentTokenHash: createHash('sha256').update(token).digest('hex'),
+      paymentTokenExpiresAt: new Date(Date.now() + 60_000),
+      installmentMonths: null,
+      installmentStartedAt: null,
+    });
+
+    await expect(
+      service.initializePublicPaymentLink(token, 3, 3999),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(gateway.initialize).not.toHaveBeenCalled();
+    expect(prisma.invoice.update).not.toHaveBeenCalled();
+  });
+
+  it('does not allow installment plans for non-quote invoices', async () => {
+    const token = 'e'.repeat(64);
+    prisma.invoice.findUnique.mockResolvedValue({
+      id: 'invoice-1',
+      quoteId: null,
+      amountDue: 12000,
+      amountPaid: 0,
+      status: 'ISSUED',
+      paymentTokenHash: createHash('sha256').update(token).digest('hex'),
+      paymentTokenExpiresAt: new Date(Date.now() + 60_000),
+      installmentMonths: null,
+      installmentStartedAt: null,
+    });
+
+    await expect(
+      service.initializePublicPaymentLink(token, 3, 4000),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(gateway.initialize).not.toHaveBeenCalled();
+  });
+
+  it('locks the selected plan once a payment attempt has started', async () => {
+    const token = '7'.repeat(64);
+    prisma.payment.count.mockResolvedValue(1);
+    prisma.invoice.findUnique.mockResolvedValue({
+      id: 'invoice-1',
+      quoteId: 'quote-1',
+      amountDue: 12000,
+      amountPaid: 0,
+      status: 'ISSUED',
+      paymentTokenHash: createHash('sha256').update(token).digest('hex'),
+      paymentTokenExpiresAt: new Date(Date.now() + 60_000),
+      installmentMonths: 3,
+      installmentStartedAt: null,
+    });
+
+    await expect(
+      service.initializePublicPaymentLink(token, 6, 2000),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(gateway.initialize).not.toHaveBeenCalled();
   });
 
   it('marks a failed provider verification as failed without claiming payment', async () => {

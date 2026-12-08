@@ -56,7 +56,7 @@ export default async function CourseOverviewPage({
     provider: {
       "@type": "Organization",
       name: "RoarInsight Future Tech Academy",
-      sameAs: "https://roarinsightcorp.vercel.app/academy",
+      sameAs: "https://roarinsightcorp.com/academy",
     },
     educationalLevel: course.level,
     about: course.track,

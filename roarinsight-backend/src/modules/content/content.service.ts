@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma, PublishStatus } from '../../../generated/prisma/client';
 import {
   buildPaginationMeta,
@@ -10,6 +14,7 @@ import {
   CreateCommentDto,
   CreateProjectDto,
   CreateServiceOfferingDto,
+  UpdateArticleDto,
   UpdateServiceOfferingDto,
 } from './dto/content.dto';
 
@@ -182,6 +187,59 @@ export class ContentService {
         readingTime: dto.readingTime,
         authorId,
       },
+    });
+  }
+
+  async listAuthorArticles(authorId: string) {
+    return this.prisma.article.findMany({
+      where: { authorId, deletedAt: null },
+      orderBy: { updatedAt: 'desc' },
+      include: {
+        category: { select: { id: true, name: true } },
+        _count: { select: { comments: true } },
+      },
+    });
+  }
+
+  async updateAuthorArticle(
+    id: string,
+    authorId: string,
+    dto: UpdateArticleDto,
+  ) {
+    const article = await this.prisma.article.findUnique({ where: { id } });
+    if (!article || article.deletedAt) {
+      throw new NotFoundException('Article not found.');
+    }
+    if (article.authorId !== authorId) {
+      throw new ForbiddenException('You can only edit your own articles.');
+    }
+
+    const status = dto.status ?? article.status;
+    return this.prisma.article.update({
+      where: { id },
+      data: {
+        ...dto,
+        ...(status === PublishStatus.PUBLISHED
+          ? { publishedAt: article.publishedAt ?? new Date() }
+          : status === PublishStatus.DRAFT
+            ? { publishedAt: null }
+            : {}),
+      },
+    });
+  }
+
+  async deleteAuthorArticle(id: string, authorId: string) {
+    const article = await this.prisma.article.findUnique({ where: { id } });
+    if (!article || article.deletedAt) {
+      throw new NotFoundException('Article not found.');
+    }
+    if (article.authorId !== authorId) {
+      throw new ForbiddenException('You can only archive your own articles.');
+    }
+
+    return this.prisma.article.update({
+      where: { id },
+      data: { status: PublishStatus.ARCHIVED, deletedAt: new Date() },
     });
   }
 

@@ -2,9 +2,12 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsEmail,
   IsEnum,
+  IsIn,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   Min,
@@ -188,9 +191,10 @@ export class InitializePaymentDto {
   @IsString()
   orderId?: string;
 
-  @ApiProperty({ enum: PaymentProvider })
+  @ApiPropertyOptional({ enum: PaymentProvider })
+  @IsOptional()
   @IsEnum(PaymentProvider)
-  provider: PaymentProvider;
+  provider?: PaymentProvider;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -201,4 +205,55 @@ export class InitializePaymentDto {
   @IsOptional()
   @IsString()
   proofUrl?: string;
+}
+
+export class PublicInvoicePaymentDto {
+  @ApiPropertyOptional({
+    enum: [1, 3, 6, 12],
+    description: 'One-off, or 3, 6, or 12 monthly payments.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @IsIn([1, 3, 6, 12])
+  installmentMonths?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Payment amount in the invoice currency; installment customers may pay above the minimum.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  amount?: number;
+
+  @ApiPropertyOptional({ enum: PaymentProvider })
+  @IsOptional()
+  @IsEnum(PaymentProvider)
+  provider?: PaymentProvider;
+}
+
+export class UpdatePaymentProviderSettingDto {
+  @ApiProperty({ enum: PaymentProvider })
+  @IsEnum(PaymentProvider)
+  provider: PaymentProvider;
+
+  @ApiProperty()
+  @IsBoolean()
+  enabled: boolean;
+
+  @ApiProperty()
+  @IsBoolean()
+  isDefault: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsObject()
+  credentials?: Record<string, string>;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsObject()
+  configuration?: Record<string, string>;
 }

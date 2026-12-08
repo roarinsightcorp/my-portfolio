@@ -3,6 +3,10 @@ import { ContentService } from './content.service';
 
 describe('ContentService service offering management', () => {
   const prisma = {
+    article: {
+      findUnique: jest.fn(),
+      update: jest.fn(),
+    },
     serviceOffering: {
       findUnique: jest.fn(),
       update: jest.fn(),
@@ -28,5 +32,20 @@ describe('ContentService service offering management', () => {
       where: { id: 'service-1' },
       data: { isActive: false },
     });
+  });
+
+  it('prevents an author from updating another author article', async () => {
+    prisma.article.findUnique.mockResolvedValue({
+      id: 'article-1',
+      authorId: 'author-2',
+      status: 'DRAFT',
+      deletedAt: null,
+    });
+
+    await expect(
+      service.updateAuthorArticle('article-1', 'author-1', { title: 'Edited' }),
+    ).rejects.toThrow('You can only edit your own articles.');
+
+    expect(prisma.article.update).not.toHaveBeenCalled();
   });
 });

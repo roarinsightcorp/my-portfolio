@@ -445,6 +445,7 @@ enum PaymentProvider {
   PAYSTACK
   FLUTTERWAVE
   OPAY
+  PAYPAL
   MANUAL
 }
 
@@ -1018,6 +1019,8 @@ model Invoice {
   currency      Currency      @default(NGN)
   amountDue     Int
   amountPaid    Int           @default(0)
+  installmentMonths Int?
+  installmentStartedAt DateTime?
   status        InvoiceStatus @default(ISSUED)
   lineItems     Json
   notes         String?       @db.Text
@@ -1061,6 +1064,17 @@ model Payment {
   @@index([provider, status])
   @@index([orderId])
   @@index([invoiceId])
+}
+
+model PaymentProviderSetting {
+  id                   String          @id @default(cuid())
+  provider             PaymentProvider @unique
+  enabled              Boolean         @default(false)
+  isDefault            Boolean         @default(false)
+  encryptedCredentials String?
+  configuration        String?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
 }
 
 model Subscription {

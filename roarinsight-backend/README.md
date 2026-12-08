@@ -33,13 +33,14 @@ $ pnpm install
 
 Copy `.env.example` to `.env`, configure PostgreSQL and the required JWT secrets in a local
 secret store, then apply the Prisma migrations before starting the API. Never commit a real
-`.env` file. The API listens on port `8000` and uses the `/api/v1` prefix by default. Its
-health and database check is available at `http://localhost:8000/`.
+`.env` file. The API listens on port `3000` and uses the `/api/v1` prefix by default. Its
+health and database check is available at `http://localhost:3000/`.
 
 Set `FRONTEND_URL` to the exact frontend origin serving the owner portal (the local example uses
-`http://localhost:3010`; change it if your frontend runs on another port).
+`http://localhost:3002`; change it if your frontend runs on another port).
 CORS allows this configured origin and the production frontend at
-`https://roarinsightcorp.vercel.app`; localhost origins are enabled only outside production.
+`https://roarinsightcorp.com` (and `https://www.roarinsightcorp.com`); localhost origins are
+enabled only outside production. The legacy Vercel origin remains allowed during the transition.
 Set `APP_URL` to the public API origin in deployment. The backend currently uses `DATABASE_URL`;
 `DATABASE_URL_POOLED` is not wired into the Prisma runtime or migration configuration.
 
@@ -50,36 +51,65 @@ unverified accounts cannot sign in. Email links contain one-time tokens and are 
 application logs.
 
 The Next.js frontend connects to this API by default. Set
-`NEXT_PUBLIC_ROARINSIGHT_API_URL=http://localhost:8000/api/v1` in the frontend environment
+`NEXT_PUBLIC_ROARINSIGHT_API_URL=http://localhost:3000/api/v1` in the frontend environment
 if you need to override that address.
 
 ## Owner portal and payments
 
-The owner portal is available at `/admin` on the frontend. Sign in with an administrator
-account provisioned by the seed process. It supports inquiry and quote review, converting an
-accepted quote into an order and invoice, order status updates, payment history, and manual
-bank-transfer verification. Admin API access is protected by the existing JWT/RBAC guards.
+The owner portal is available at `/admin` on the frontend. Sign in with an owner account
+provisioned by the seed process. It supports inquiry and quote review, converting an accepted
+quote into an order and invoice, order status updates, payment history, and manual bank-transfer
+verification. Admin API access is protected by the existing JWT/RBAC guards.
 
 For unpaid invoices the portal can create a 30-day payment link. It stores only a hash of the
-link token; creating a new link invalidates the previous one. Customers pay through Paystack's
-hosted checkout, and the frontend verifies the return reference with the backend. Configure
-the Paystack webhook in the merchant dashboard to:
+link token; creating a new link invalidates the previous one. Customers can choose an enabled
+Paystack, Flutterwave, OPay, or PayPal provider, and the frontend verifies the return reference
+with the backend. PayPal is currently offered for USD invoices. The owner can enable, disable,
+configure, and choose the default gateway in the Payment providers tab; gateway secrets are
+AES-256-GCM encrypted in the database and never returned to the frontend.
+
+Set `PAYMENT_CONFIG_ENCRYPTION_KEY` before saving gateway credentials. Generate a dedicated,
+random 32-byte key and store it only in the backend deployment secret manager:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Keep the same key across deployments and backups. Losing or rotating it without re-encrypting
+stored credentials makes those credentials unavailable. Existing environment variables remain
+supported as a fallback until the owner saves provider settings.
+
+Configure the provider webhooks in each merchant dashboard to:
 
 ```text
 https://YOUR_API_ORIGIN/api/v1/commerce/webhooks/paystack
+https://YOUR_API_ORIGIN/api/v1/commerce/webhooks/flutterwave
+https://YOUR_API_ORIGIN/api/v1/commerce/webhooks/opay
 ```
 
-Test in Paystack test mode before adding live credentials to the deployment secret manager.
-Configure merchant verification and settlement bank details in Paystack itself; the API
-records payments but does not transfer payouts. Do not use a test key or sandbox webhook
-configuration for a live launch. Refunds are not initiated by the portal yet; process them
-in Paystack and only then update your order records.
+The current provider adapters are Paystack, Flutterwave, OPay, and PayPal. Adding a different
+processor still requires an application adapter and tests; the settings screen configures
+providers that are already integrated. Test sandbox credentials and webhooks before switching to
+live keys. Configure merchant verification and settlement details in each provider dashboard;
+the API records payments but does not transfer payouts. Refunds are not initiated by the portal
+yet; process them in the provider dashboard and only then update your order records.
+
+The copied `products/paytrainCorp` Django prototype is not a second production service or ledger.
+It uses an external Interledger Open Payments adapter and has a separate data model; the
+integrated PayTrain experience uses this platform's quote, invoice, and payment records so
+customer balances and owner finance reporting stay in one place.
 
 Before deploying the new invoice payment links, run `pnpm exec prisma migrate deploy` against
 the intended database. Set `FRONTEND_URL` to the HTTPS frontend origin
-(defaults to `https://roarinsightcorp.vercel.app` in production) and `APP_URL` to the deployed
+(defaults to `https://roarinsightcorp.com` in production) and `APP_URL` to the deployed
 API origin. Payment links are emailed to the invoice's customer address using the configured
 Resend sender. The public payment page uses the same frontend origin at `/pay/<token>`.
+
+Approved solution-quote invoices support a one-off payment or a customer-selected 3, 6, or 12
+monthly-payment plan through the secure invoice link. Customers may pay more than the current
+scheduled minimum, and the balance is tracked on the invoice. Course and other non-quote invoices
+remain one-off. Apply both outstanding invoice and payment-provider schema migrations before
+deploying the updated API.
 
 ## Private product files and course video
 

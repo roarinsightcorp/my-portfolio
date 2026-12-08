@@ -13,12 +13,15 @@ import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { CurrentUser } from '../identity/decorators/current-user.decorator';
 import { Permissions } from '../identity/decorators/permissions.decorator';
 import { Public } from '../identity/decorators/public.decorator';
+import { Roles } from '../identity/decorators/roles.decorator';
+import { RoleName } from '../../common/constants/roles';
 import { ContentService } from './content.service';
 import {
   CreateArticleDto,
   CreateCommentDto,
   CreateProjectDto,
   CreateServiceOfferingDto,
+  UpdateArticleDto,
   UpdateServiceOfferingDto,
 } from './dto/content.dto';
 
@@ -131,6 +134,40 @@ export class ContentController {
     @Body() dto: CreateArticleDto,
   ) {
     return this.contentService.createArticle(authorId, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('content.articles.read')
+  @Roles(RoleName.AUTHOR)
+  @Get('author/articles')
+  @ApiOperation({ summary: 'List articles owned by the current author' })
+  listAuthorArticles(@CurrentUser('id') authorId: string) {
+    return this.contentService.listAuthorArticles(authorId);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('content.articles.update')
+  @Roles(RoleName.AUTHOR)
+  @Patch('author/articles/:id')
+  @ApiOperation({ summary: 'Update an article owned by the current author' })
+  updateAuthorArticle(
+    @Param('id') id: string,
+    @CurrentUser('id') authorId: string,
+    @Body() dto: UpdateArticleDto,
+  ) {
+    return this.contentService.updateAuthorArticle(id, authorId, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('content.articles.delete')
+  @Roles(RoleName.AUTHOR)
+  @Delete('author/articles/:id')
+  @ApiOperation({ summary: 'Archive an article owned by the current author' })
+  deleteAuthorArticle(
+    @Param('id') id: string,
+    @CurrentUser('id') authorId: string,
+  ) {
+    return this.contentService.deleteAuthorArticle(id, authorId);
   }
 
   @ApiBearerAuth()

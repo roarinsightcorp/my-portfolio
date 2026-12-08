@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
 
-const siteUrl = "https://roarinsightcorp.vercel.app";
+const siteUrl = "https://roarinsightcorp.com";
 const apiBase =
   process.env.NEXT_PUBLIC_ROARINSIGHT_API_URL?.replace(/\/+$/, "") ??
-  "http://localhost:8000/api/v1";
+  "http://localhost:3000/api/v1";
 
 export const dynamic = "force-dynamic";
 

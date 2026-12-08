@@ -121,7 +121,7 @@ export interface Estimate {
 
 const API_BASE =
   process.env.NEXT_PUBLIC_ROARINSIGHT_API_URL?.replace(/\/+$/, "") ??
-  "http://localhost:8000/api/v1";
+  "http://localhost:3000/api/v1";
 
 export async function apiRequest<T>(
   path: string,
@@ -131,6 +131,9 @@ export async function apiRequest<T>(
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...init,
+      signal: init?.signal
+        ? AbortSignal.any([init.signal, AbortSignal.timeout(8_000)])
+        : AbortSignal.timeout(8_000),
       headers: {
         ...(init?.body ? { "Content-Type": "application/json" } : {}),
         ...init?.headers,

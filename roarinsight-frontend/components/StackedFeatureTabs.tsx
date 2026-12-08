@@ -28,7 +28,7 @@ const featureThemes: readonly FeatureTheme[] = [
   {
     icon: "systems",
     badge: "Digital systems",
-    gradient: "from-[#123C32] via-[#1D5A46] to-[#2D8061]",
+    gradient: "from-[#123C32] via-[#174C3C] to-[#205944]",
     badgeColor: "bg-[#D9F3E4] text-[#15543C]",
     previewType: "architecture",
     previewLabel: "SYSTEM BLUEPRINT",
@@ -43,8 +43,8 @@ const featureThemes: readonly FeatureTheme[] = [
   {
     icon: "intelligence",
     badge: "AI & research",
-    gradient: "from-[#16345C] via-[#244B79] to-[#3975A6]",
-    badgeColor: "bg-[#DCEBFA] text-[#244C79]",
+    gradient: "from-[#123C32] via-[#174C3C] to-[#205944]",
+    badgeColor: "bg-[#D9F3E4] text-[#15543C]",
     previewType: "insight",
     previewLabel: "INTELLIGENCE BRIEF",
     previewTitle: "From information to action",
@@ -58,8 +58,8 @@ const featureThemes: readonly FeatureTheme[] = [
   {
     icon: "automation",
     badge: "Automation",
-    gradient: "from-[#074A59] via-[#087078] to-[#17A18C]",
-    badgeColor: "bg-[#D9F5ED] text-[#07665C]",
+    gradient: "from-[#123C32] via-[#174C3C] to-[#205944]",
+    badgeColor: "bg-[#D9F3E4] text-[#15543C]",
     previewType: "workflow",
     previewLabel: "CONNECTED WORKFLOW",
     previewTitle: "Let the busywork run itself",
@@ -73,8 +73,8 @@ const featureThemes: readonly FeatureTheme[] = [
   {
     icon: "security",
     badge: "Secure by design",
-    gradient: "from-[#37324F] via-[#514A70] to-[#766A91]",
-    badgeColor: "bg-[#ECE8F7] text-[#554A7B]",
+    gradient: "from-[#123C32] via-[#174C3C] to-[#205944]",
+    badgeColor: "bg-[#D9F3E4] text-[#15543C]",
     previewType: "shield",
     previewLabel: "TRUST & RESILIENCE",
     previewTitle: "Protection in the design",
@@ -88,8 +88,8 @@ const featureThemes: readonly FeatureTheme[] = [
   {
     icon: "data",
     badge: "Data & learning",
-    gradient: "from-[#174C5A] via-[#176C78] to-[#268B91]",
-    badgeColor: "bg-[#DDF3F2] text-[#17636B]",
+    gradient: "from-[#123C32] via-[#174C3C] to-[#205944]",
+    badgeColor: "bg-[#D9F3E4] text-[#15543C]",
     previewType: "signals",
     previewLabel: "DECISION SIGNALS",
     previewTitle: "See what matters next",

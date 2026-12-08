@@ -54,12 +54,13 @@ type InvoiceDetail = Invoice & {
   order?: { orderNumber: string; items: { title: string; quantity: number; total: number }[] } | null;
 };
 
-type CommerceTab = "quotes" | "orders" | "invoices";
+type CommerceTab = "quotes" | "orders" | "invoices" | "payments";
 
 const tabs: { id: CommerceTab; label: string }[] = [
   { id: "quotes", label: "Quotes" },
   { id: "orders", label: "Orders" },
   { id: "invoices", label: "Invoices" },
+  { id: "payments", label: "PayTrain payments" },
 ];
 
 function dateLabel(value?: string | null) {
@@ -198,7 +199,15 @@ export function CustomerCommercePage() {
           {tabs.map((tab) => (
             <button type="button" role="tab" aria-selected={activeTab === tab.id} className={activeTab === tab.id ? "active" : ""} key={tab.id} onClick={() => { setActiveTab(tab.id); setSelectedInvoice(null); }}>
               {tab.label}
-              <span>{tab.id === "quotes" ? quotes.length : tab.id === "orders" ? orders.length : invoices.length}</span>
+              <span>
+                {tab.id === "quotes"
+                  ? quotes.length
+                  : tab.id === "orders"
+                    ? orders.length
+                    : tab.id === "invoices"
+                      ? invoices.length
+                      : invoices.reduce((total, invoice) => total + (invoice.payments?.length ?? 0), 0)}
+              </span>
             </button>
           ))}
           <button type="button" className="commerce-refresh" onClick={() => void loadCommerce()} disabled={loading}>Refresh</button>
@@ -285,6 +294,40 @@ export function CustomerCommercePage() {
               )}
             </RecordList>
           </>
+        )}
+        {!loading && !needsSignIn && activeTab === "payments" && (
+          <div className="commerce-payment-list">
+            {invoices.flatMap((invoice) =>
+              (invoice.payments ?? []).map((payment) => (
+                <article className="commerce-record" key={`${invoice.id}-${payment.reference}`}>
+                  <div className="commerce-record-head">
+                    <span>{invoice.invoiceNumber}</span>
+                    <b className="commerce-status">{statusLabel(payment.status)}</b>
+                  </div>
+                  <div className="commerce-record-foot">
+                    <span>{formatPrice(payment.amount, payment.currency)}</span>
+                    <span>Provider · {statusLabel(payment.status === "SUCCESS" ? "Paystack" : "PayTrain")}</span>
+                  </div>
+                  <p>Reference: {payment.reference}</p>
+                  <button
+                    className="commerce-link-button"
+                    type="button"
+                    onClick={() => {
+                      setActiveTab("invoices");
+                      void showInvoice(invoice.id);
+                    }}
+                  >
+                    View invoice ↗
+                  </button>
+                </article>
+              )),
+            )}
+            {invoices.every((invoice) => !invoice.payments?.length) && (
+              <div className="commerce-empty">
+                No PayTrain payment activity is linked to this account yet.
+              </div>
+            )}
+          </div>
         )}
         <div className="commerce-bottom-links">
           <Link href="/#configure">Request a quote ↗</Link>

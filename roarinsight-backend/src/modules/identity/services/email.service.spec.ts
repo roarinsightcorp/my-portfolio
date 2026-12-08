@@ -88,7 +88,7 @@ describe('EmailService', () => {
         invoiceNumber: 'RIC-INV-1',
         currency: 'NGN',
         amountRemaining: 12500,
-        paymentUrl: 'https://roarinsightcorp.vercel.app/pay/secure-token',
+        paymentUrl: 'https://roarinsightcorp.com/pay/secure-token',
         expiresAt: new Date('2026-12-30T00:00:00.000Z'),
       });
     } finally {
@@ -103,7 +103,7 @@ describe('EmailService', () => {
     };
     expect(payload.to).toEqual(['customer@example.com']);
     expect(payload.subject).toBe('Payment link for invoice RIC-INV-1');
-    expect(payload.html).toContain('href="https://roarinsightcorp.vercel.app/pay/secure-token"');
+    expect(payload.html).toContain('href="https://roarinsightcorp.com/pay/secure-token"');
     expect(payload.html).toContain('&lt;Customer&gt;');
     expect(payload.html).toContain('NGN');
   });

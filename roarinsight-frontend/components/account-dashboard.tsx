@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Currency, formatPrice } from "@/lib/api";
 import { CustomerApiError, customerRequest } from "@/lib/customer-api";
+import { IntegratedProductGrid } from "@/components/integrated-products";
 
 type AccountProfile = {
   firstName: string;
@@ -139,6 +140,20 @@ function titleCase(value: string) {
 }
 
 function roleDescription(roles: string[]) {
+  if (roles.includes("INSTRUCTOR")) {
+    return {
+      eyebrow: "FUTURE TECH ACADEMY",
+      title: "Teach, guide, and grow your courses.",
+      description: "Manage your course content, follow learner submissions, and keep your teaching work in one place.",
+    };
+  }
+  if (roles.includes("AUTHOR")) {
+    return {
+      eyebrow: "ROARINSIGHT JOURNAL",
+      title: "Shape your next story.",
+      description: "Draft, update, and publish your articles from a dedicated writing workspace.",
+    };
+  }
   if (roles.includes("STUDENT")) {
     return {
       eyebrow: "FUTURE TECH ACADEMY",
@@ -295,8 +310,10 @@ export function AccountDashboardPage() {
   const roles = user?.roles ?? [];
   const description = roleDescription(roles);
   const isStudent = roles.includes("STUDENT") || enrollments.length > 0;
+  const isInstructor = roles.includes("INSTRUCTOR");
+  const isAuthor = roles.includes("AUTHOR");
   const isStaff = roles.some((role) =>
-    ["SUPER_ADMIN", "ADMIN", "MANAGER", "INSTRUCTOR"].includes(role),
+    ["SUPER_ADMIN", "ADMIN", "MANAGER"].includes(role),
   );
   const averageProgress = enrollments.length
     ? Math.round(
@@ -321,6 +338,9 @@ export function AccountDashboardPage() {
           <Link href="/academy">Academy</Link>
           <Link href="/shop">Digital shop</Link>
           <Link href="/account/commerce">Orders & billing</Link>
+          <Link href="/products">More tools</Link>
+          {isInstructor && <Link href="/instructor">Instructor studio</Link>}
+          {isAuthor && <Link href="/author">Author studio</Link>}
           {isStaff && <Link href="/admin">Management</Link>}
         </nav>
       </header>
@@ -423,6 +443,19 @@ export function AccountDashboardPage() {
                 )}
               </section>
             )}
+
+            <section className="portal-section" aria-labelledby="portal-tools-heading">
+              <div className="portal-section-heading">
+                <div>
+                  <p className="portal-eyebrow">MORE TOOLS</p>
+                  <h2 id="portal-tools-heading">Everything connected to your account</h2>
+                </div>
+                <Link className="portal-inline-link" href="/products">
+                  View all products <span aria-hidden="true">↗</span>
+                </Link>
+              </div>
+              <IntegratedProductGrid compact />
+            </section>
 
             <section className="portal-section" aria-labelledby="portal-commerce-heading">
               <div className="portal-section-heading">

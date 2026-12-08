@@ -63,13 +63,12 @@ export async function initializeInvoicePayment(invoiceId: string) {
       method: "POST",
       body: JSON.stringify({
         invoiceId,
-        provider: "PAYSTACK",
         callbackUrl,
       }),
     },
   );
   if (!result.authorizationUrl) {
-    throw new Error("Paystack did not return a checkout link.");
+    throw new Error("The payment provider did not return a checkout link.");
   }
   window.location.assign(result.authorizationUrl);
 }

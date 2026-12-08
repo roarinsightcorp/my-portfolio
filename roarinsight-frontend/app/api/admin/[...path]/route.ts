@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_ROARINSIGHT_API_URL?.replace(/\/+$/, "") ??
-  "http://localhost:8000/api/v1";
+  "http://localhost:3000/api/v1";
 const ACCESS_COOKIE = "roar_admin_access";
 const REFRESH_COOKIE = "roar_admin_refresh";
 const ACCESS_COOKIE_MAX_AGE = 15 * 60;
@@ -96,6 +96,7 @@ function isAllowedRoute(method: string, route: string): boolean {
     "commerce/orders",
     "commerce/invoices",
     "commerce/payments",
+    "commerce/management/payment-providers",
     "commerce/management/products",
     "catalog/management/professional-services",
     "content/management/services",
@@ -108,6 +109,7 @@ function isAllowedRoute(method: string, route: string): boolean {
         route,
       ) ||
       /^commerce\/payments\/[A-Za-z0-9_-]+\/verify-manual$/.test(route) ||
+      route === "commerce/management/payment-providers" ||
       /^(commerce\/management\/products|catalog\/management\/professional-services|content\/management\/services|learning\/management\/courses)\/[A-Za-z0-9_-]+$/.test(
         route,
       )

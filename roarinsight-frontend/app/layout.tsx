@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://roarinsightcorp.vercel.app"),
+  metadataBase: new URL("https://roarinsightcorp.com"),
   title: {
     default: "RoarInsightCorp | Practical Technology, AI & Automation",
     template: "%s",
@@ -62,10 +62,10 @@ const organizationSchema = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "RoarInsightCorp",
-  url: "https://roarinsightcorp.vercel.app/",
+  url: "https://roarinsightcorp.com/",
   logo: {
     "@type": "ImageObject",
-    url: "https://roarinsightcorp.vercel.app/images/logo.png",
+    url: "https://roarinsightcorp.com/images/logo.png",
     width: 150,
     height: 150,
   },

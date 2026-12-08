@@ -149,6 +149,27 @@ const evidenceLabel: Record<string, string> = {
   EXPERIMENTAL: "Experimental",
 };
 
+const demoConcepts = [
+  {
+    slug: "whatsapp-property-assistant",
+    category: "PROPERTY · WHATSAPP",
+    title: "WhatsApp Property Inquiry Assistant",
+    summary:
+      "An illustrative chat flow that captures location, budget and property preferences, then organizes viewing requests for agent follow-up.",
+    stack: ["WhatsApp", "Property search", "Viewing requests"],
+    steps: ["SEARCH", "MATCH", "VIEWING"],
+  },
+  {
+    slug: "clinic-booking-and-invoicing",
+    category: "SERVICE WORKFLOWS",
+    title: "Clinic Booking & Order-to-Invoice",
+    summary:
+      "Two sample flows: a patient requests an appointment and receives a reminder; a separate workflow turns an approved order into an invoice and tracks payment.",
+    stack: ["Clinic booking", "Orders", "Invoices", "PayTrain"],
+    steps: ["BOOK", "ORDER", "INVOICE"],
+  },
+];
+
 const logoSrc =
   process.env.NEXT_PUBLIC_BRAND_LOGO_URL || "/images/logo.png";
 
@@ -200,6 +221,7 @@ export function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [expandedCardText, setExpandedCardText] = useState<string | null>(null);
+  const [showDemoConcepts, setShowDemoConcepts] = useState(false);
   const [configMode, setConfigMode] = useState<"solutions" | "features">(
     "solutions",
   );
@@ -463,9 +485,13 @@ export function LandingPage() {
   }
 
   const company = siteData?.company;
-  const featuredProjects = (siteData?.projects ?? []).slice(0, 4);
+  const featuredProjects = (siteData?.projects ?? []).slice(0, 2);
   const phone = company?.whatsapp || company?.phone || "+234 907 573 4956";
   const phoneDigits = phone.replace(/[^\d+]/g, "");
+  const whatsappNumber = phoneDigits.replace(/\D/g, "");
+  const auditUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+    "Hi RoarInsight, I'd like to book a free 15-minute workflow audit. Our biggest workflow bottleneck is: ",
+  )}`;
   const email = company?.email || "roarinsight.corp@gmail.com";
 
   return (
@@ -507,10 +533,9 @@ export function LandingPage() {
           <a href="#configure" onClick={() => setMenuOpen(false)}>Solutions</a>
           <Link href="/shop" onClick={() => setMenuOpen(false)}>Shop</Link>
           <Link href="/academy" onClick={() => setMenuOpen(false)}>Academy</Link>
-          <a href="#approach" onClick={() => setMenuOpen(false)}>Our approach</a>
           <a className="nav-account" href="/login" onClick={() => setMenuOpen(false)}>Sign in</a>
-          <a className="nav-cta" href="#configure" onClick={() => setMenuOpen(false)}>
-            Configure a build <Icon name="arrow" size={16} />
+          <a className="nav-cta" href={auditUrl} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>
+            Free 15-minute audit <Icon name="arrow" size={16} />
           </a>
         </nav>
       </header>
@@ -529,6 +554,9 @@ export function LandingPage() {
             </a>
             <a className="text-link" href="#projects">
               See what we build <span>↓</span>
+            </a>
+            <a className="button button-outline-dark" href={auditUrl} target="_blank" rel="noreferrer">
+              Book a free audit <Icon name="arrow" size={16} />
             </a>
           </div>
           <div className="hero-proof">
@@ -586,7 +614,7 @@ export function LandingPage() {
       </section>
 
       <section
-        className="section section-work bg-gradient-to-b from-[#BCE0FD] via-[#D8EEFE] to-[#EAF5FF]"
+        className="section section-work"
         id="work"
       >
         <div className="section-shell">
@@ -608,7 +636,7 @@ export function LandingPage() {
               {[1, 2, 3, 4].map((item) => <div className="loading-card" key={item} />)}
             </div>
           ) : siteData?.services.length ? (
-            <StackedFeatureTabs services={siteData.services} />
+            <StackedFeatureTabs services={siteData.services.slice(0, 4)} />
           ) : null}
           {siteData?.services.length === 0 && !loading && (
             <p className="empty-note">No published services are available yet.</p>
@@ -623,10 +651,66 @@ export function LandingPage() {
               <div className="eyebrow">SELECTED WORK · EVIDENCE FIRST</div>
               <h2>Good work speaks<br /><em>in specifics.</em></h2>
             </div>
-            <p>Research, operational builds and completed work—clearly distinguished, with no inflated promises.</p>
+            <p>Explore verified work or clearly labeled demo concepts—without presenting ideas as client results.</p>
           </div>
+          <div className="filter-chips project-view-toggle" role="group" aria-label="Portfolio examples">
+            <button
+              type="button"
+              className={`filter-chip ${!showDemoConcepts ? "selected" : ""}`}
+              aria-pressed={!showDemoConcepts}
+              onClick={() => setShowDemoConcepts(false)}
+            >
+              Verified work
+            </button>
+            <button
+              type="button"
+              className={`filter-chip ${showDemoConcepts ? "selected" : ""}`}
+              aria-pressed={showDemoConcepts}
+              onClick={() => setShowDemoConcepts(true)}
+            >
+              Demo concepts
+            </button>
+          </div>
+          {showDemoConcepts && (
+            <p className="project-disclaimer">
+              These are illustrative workflow concepts, not completed client case studies.
+            </p>
+          )}
           <div className="project-grid">
-            {featuredProjects.map((project, index) => (
+            {showDemoConcepts
+              ? demoConcepts.map((demo, index) => (
+                  <article className={`project-card project-card-${index + 1}`} key={demo.slug}>
+                    <div className={`project-art project-art-${index + 1}`}>
+                      <div className="project-art-tag">{demo.category} <span>↗</span></div>
+                      <div className="flow-graphic">
+                        {demo.steps.map((step, stepIndex) => (
+                          <div className={stepIndex === 1 ? "flow-node flow-node-active" : "flow-node"} key={step}>
+                            <span>0{stepIndex + 1}</span>{step}
+                          </div>
+                        )).flatMap((node, stepIndex) => stepIndex < demo.steps.length - 1 ? [node, <i key={`arrow-${stepIndex}`} />] : [node])}
+                        <div className="flow-orbit">ILLUSTRATIVE FLOW <span>↗</span></div>
+                      </div>
+                    </div>
+                    <div className="project-content">
+                      <div className="project-meta">
+                        <span>Demo concept</span>
+                        <span>Not a client delivery</span>
+                      </div>
+                      <h3>{demo.title}</h3>
+                      <p>{demo.summary}</p>
+                      <div className="stack-tags">{demo.stack.map((item) => <span key={item}>{item}</span>)}</div>
+                      <a
+                        className="text-link"
+                        href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hi RoarInsight, I'd like to discuss the ${demo.title} demo concept.`)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Discuss this workflow <Icon name="arrow" size={15} />
+                      </a>
+                    </div>
+                  </article>
+                ))
+              : featuredProjects.map((project, index) => (
                 <article
                   className={`project-card project-card-${index + 1}${expandedCardText === `project:${project.slug}` ? " text-expanded" : ""}`}
                   key={project.slug}
@@ -685,9 +769,9 @@ export function LandingPage() {
                     <div className="stack-tags">{project.stack.slice(0, 4).map((item) => <span key={item}>{item}</span>)}</div>
                   </div>
                 </article>
-            ))}
+              ))}
           </div>
-          {siteData && siteData.projects.length === 0 && (
+          {!showDemoConcepts && siteData && siteData.projects.length === 0 && (
             <p className="empty-note">No featured projects are published yet.</p>
           )}
         </div>
@@ -732,7 +816,7 @@ export function LandingPage() {
                 <div className="config-load-error">
                   <Icon name="layers" size={25} />
                   <h3>Catalogue unavailable</h3>
-                  <p>Connect the frontend to the RoarInsight API to explore solutions and indicative pricing.</p>
+                  <p>Connect the frontend to the RoarInsight API to browse the available solutions.</p>
                   <button className="button button-outline" type="button" onClick={() => void loadSiteData()}>Try again</button>
                 </div>
               ) : configMode === "solutions" ? (
@@ -789,7 +873,7 @@ export function LandingPage() {
                         <h3>{selectedSolution.name}</h3>
                         <p>{selectedSolution.tagline}</p>
                       </div>
-                      <div className="config-subhead"><span>Choose a package</span><small>One package to start</small></div>
+                      <div className="config-subhead"><span>Choose a package</span><small>Estimate updates in the panel</small></div>
                       <div className="package-grid">
                         {selectedSolution.packages.map((pkg) => (
                           <button
@@ -801,12 +885,6 @@ export function LandingPage() {
                             <span className="package-check"><Icon name="check" size={14} /></span>
                             <strong>{pkg.name}</strong>
                             <small>{pkg.positioning}</small>
-                            <b>
-                              {pkg.isCustomQuote || pkg.priceNgn == null
-                                ? "Custom quote"
-                                : `${pkg.isStartingPrice ? "From " : ""}${formatPrice(currency === "NGN" ? pkg.priceNgn : pkg.priceUsd ?? 0, currency)}`}
-                            </b>
-                            {pkg.pricingNote && <small>{pkg.pricingNote}</small>}
                           </button>
                         ))}
                       </div>
@@ -828,7 +906,6 @@ export function LandingPage() {
                               />
                               <span className="custom-check"><Icon name="check" size={13} /></span>
                               <span className="addon-name">{addon.name}<small>{addon.billingLabel || formatPricingModel(addon.pricingModel)}</small></span>
-                              <b>{addon.isStartingPrice ? "From " : ""}{formatPrice(currency === "NGN" ? addon.priceNgn : addon.priceUsd, currency)}</b>
                             </label>
                           ))}
                         </div>
@@ -843,7 +920,7 @@ export function LandingPage() {
                 <div className="feature-builder">
                   <div className="feature-builder-intro">
                     <span className="builder-icon"><Icon name="layers" size={20} /></span>
-                    <span><strong>Compose a bespoke scope</strong><small>Choose capabilities from the live feature catalogue.</small></span>
+                      <span><strong>Compose a bespoke scope</strong><small>Choose capabilities; the estimate appears in the panel alongside your selections.</small></span>
                   </div>
                   {siteData.categories.map((category) => (
                     <details className="feature-category" key={category.id}>
@@ -856,7 +933,6 @@ export function LandingPage() {
                           <FeatureOption
                             key={feature.id}
                             feature={feature}
-                            currency={currency}
                             checked={selectedFeatureIds.includes(feature.id)}
                             onChange={() => toggleSelection(feature.id, selectedFeatureIds, setSelectedFeatureIds)}
                           />
@@ -885,7 +961,6 @@ export function LandingPage() {
                             />
                             <span className="custom-check"><Icon name="check" size={13} /></span>
                             <span className="feature-copy"><strong>{service.name}</strong><small>{service.billingScope}</small></span>
-                            <span className="feature-price">{service.isStartingPrice ? "From " : ""}{formatPrice(currency === "NGN" ? service.priceNgn : service.priceUsd, currency)}</span>
                           </label>
                         ))}
                       </div>
@@ -970,32 +1045,7 @@ export function LandingPage() {
               )}
             </aside>
           </div>
-          <p className="catalogue-disclaimer">Indicative starting prices only—not a fixed quote. Final scope and pricing depend on requirements, integrations, infrastructure, data, security and deployment. AI, cloud and provider usage may be billed separately.</p>
-        </div>
-      </section>
-
-      <section className="section approach-section" id="approach">
-        <div className="section-shell approach-shell">
-          <div className="approach-copy">
-            <div className="eyebrow">START WITH THE PROBLEM</div>
-            <h2>Thoughtful at the start.<br /><em>Ready to grow.</em></h2>
-            <p>We don’t start with technology. We start by understanding the people, process and outcome—then choose the right tools for the job.</p>
-            <a className="button button-light" href="#configure">Let’s map your idea <Icon name="arrow" size={17} /></a>
-          </div>
-          <div className="process-list">
-            {(company?.serviceProcess ?? [
-              { step: "01", title: "Discovery", summary: "Understand the problem, users and constraints." },
-              { step: "02", title: "Research & strategy", summary: "Find the right solution—not just a technology." },
-              { step: "03", title: "Design & build", summary: "Shape the experience, then make it work." },
-              { step: "04", title: "Test & improve", summary: "Validate, deploy and keep making it better." },
-            ]).map((step) => (
-              <div className="process-step" key={step.step}>
-                <span className="process-number">{step.step}</span>
-                <div><strong>{step.title}</strong><small>{step.summary}</small></div>
-                <span className="process-mark">↗</span>
-              </div>
-            ))}
-          </div>
+          <p className="catalogue-disclaimer">Your estimate appears alongside your selected scope. Final pricing depends on requirements, integrations, infrastructure, data, security and deployment. AI, cloud and provider usage may be billed separately. Once a quote is approved, eligible projects can choose a one-off or monthly PayTrain payment plan.</p>
         </div>
       </section>
 
@@ -1028,7 +1078,7 @@ export function LandingPage() {
           <p>Tell us the challenge. We’ll help you find a practical next step.</p>
           <div className="cta-actions">
             <a className="button button-dark" href="#configure">Configure a solution <Icon name="arrow" size={17} /></a>
-            <a className="button button-outline-dark" href={`https://wa.me/${phoneDigits.replace("+", "")}`} target="_blank" rel="noreferrer">Chat on WhatsApp</a>
+            <a className="button button-orange" href={auditUrl} target="_blank" rel="noreferrer">Book a free 15-minute audit</a>
           </div>
         </div>
       </section>
@@ -1094,12 +1144,10 @@ export function LandingPage() {
 
 function FeatureOption({
   feature,
-  currency,
   checked,
   onChange,
 }: {
   feature: CatalogFeature;
-  currency: Currency;
   checked: boolean;
   onChange: () => void;
 }) {
@@ -1108,7 +1156,6 @@ function FeatureOption({
       <input type="checkbox" checked={checked} onChange={onChange} />
       <span className="custom-check"><Icon name="check" size={13} /></span>
       <span className="feature-copy"><strong>{feature.name}</strong><small>{feature.includes} · {feature.billingUnit || formatPricingModel(feature.pricingModel)}</small></span>
-      <span className="feature-price">{feature.isStartingPrice ? "From " : ""}{formatPrice(currency === "NGN" ? feature.priceNgn : feature.priceUsd, currency)}</span>
     </label>
   );
 }

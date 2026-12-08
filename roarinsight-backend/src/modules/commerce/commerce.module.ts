@@ -5,6 +5,7 @@ import { CloudflareMediaModule } from '../media/cloudflare-media.module';
 import { CommerceController } from './commerce.controller';
 import { CommerceService } from './commerce.service';
 import { PaymentGatewayClient } from './gateways/payment-gateway.client';
+import { PaymentProviderSettingsService } from './gateways/payment-provider-settings.service';
 import { PaymentsService } from './payments.service';
 import { QuotesService } from './quotes.service';
 
@@ -16,6 +17,7 @@ import { QuotesService } from './quotes.service';
     CommerceService,
     PaymentsService,
     PaymentGatewayClient,
+    PaymentProviderSettingsService,
   ],
   exports: [QuotesService, CommerceService, PaymentsService],
 })

@@ -13,7 +13,7 @@ export async function seedCompanyAndPortfolio(prisma: PrismaClient) {
 
   await prisma.companyProfile.upsert({
     where: { brandName: "RoarInsightCorp" },
-    update: { socialLinks },
+    update: { socialLinks, website: "https://roarinsightcorp.com/" },
     create: {
       brandName: "RoarInsightCorp",
       tagline:
@@ -27,7 +27,7 @@ export async function seedCompanyAndPortfolio(prisma: PrismaClient) {
         "Technology should not just look impressive. It should solve problems, create value, improve efficiency, and open new possibilities.",
       shortSummary:
         "RoarInsightCorp is a technology and innovation company building intelligent digital solutions, empowering people through technology education, and helping businesses use technology to solve real-world problems.",
-      website: "https://roarinsightcorp.vercel.app/",
+      website: "https://roarinsightcorp.com/",
       email: "roarinsight.corp@gmail.com",
       phone: "+234 907 573 4956",
       whatsapp: "+234 907 573 4956",

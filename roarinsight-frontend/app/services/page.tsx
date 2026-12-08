@@ -122,7 +122,7 @@ const serviceCatalogSchema = {
       provider: {
         "@type": "Organization",
         name: "RoarInsightCorp",
-        url: "https://roarinsightcorp.vercel.app/",
+        url: "https://roarinsightcorp.com/",
       },
     },
   })),

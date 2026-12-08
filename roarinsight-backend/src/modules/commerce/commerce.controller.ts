@@ -20,6 +20,7 @@ import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { CurrentUser } from '../identity/decorators/current-user.decorator';
 import { Permissions } from '../identity/decorators/permissions.decorator';
 import { Public } from '../identity/decorators/public.decorator';
+import { Roles } from '../identity/decorators/roles.decorator';
 import { AuthenticatedUser } from '../identity/interfaces/authenticated-user.interface';
 import {
   ProductFileCompleteDto,
@@ -35,6 +36,8 @@ import {
   CheckoutDto,
   CreateSolutionQuoteDto,
   InitializePaymentDto,
+  PublicInvoicePaymentDto,
+  UpdatePaymentProviderSettingDto,
   UpdateOrderAdminDto,
 } from './dto/commerce.dto';
 import {
@@ -42,6 +45,7 @@ import {
   UpdateManagedProductDto,
 } from './dto/product-management.dto';
 import { PaymentsService } from './payments.service';
+import { PaymentProviderSettingsService } from './gateways/payment-provider-settings.service';
 import { QuotesService } from './quotes.service';
 
 @ApiTags('Commerce, Quotes, Invoices & Payments')
@@ -51,6 +55,7 @@ export class CommerceController {
     private readonly quotesService: QuotesService,
     private readonly commerceService: CommerceService,
     private readonly paymentsService: PaymentsService,
+    private readonly paymentProviderSettings: PaymentProviderSettingsService,
   ) {}
 
   // ---- Quotes & Solution Configurator ----
@@ -132,6 +137,26 @@ export class CommerceController {
   @ApiOperation({ summary: 'List all payment attempts (Admin)' })
   listPayments(@Query() query: AdminPaymentQueryDto) {
     return this.paymentsService.listPayments(query);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('commerce.payments.configure')
+  @Roles(RoleName.SUPER_ADMIN)
+  @Get('management/payment-providers')
+  @ApiOperation({ summary: 'List configurable payment providers for the owner' })
+  listPaymentProviders() {
+    return this.paymentProviderSettings.listForOwner();
+  }
+
+  @ApiBearerAuth()
+  @Permissions('commerce.payments.configure')
+  @Roles(RoleName.SUPER_ADMIN)
+  @Patch('management/payment-providers')
+  @ApiOperation({ summary: 'Save a payment provider configuration' })
+  updatePaymentProvider(
+    @Body() dto: UpdatePaymentProviderSettingDto,
+  ) {
+    return this.paymentProviderSettings.save(dto);
   }
 
   @ApiBearerAuth()
@@ -316,9 +341,17 @@ export class CommerceController {
 
   @Public()
   @Post('payment-links/:token/pay')
-  @ApiOperation({ summary: 'Start Paystack checkout for a payment link' })
-  payPaymentLink(@Param('token') token: string) {
-    return this.paymentsService.initializePublicPaymentLink(token);
+  @ApiOperation({ summary: 'Start checkout with an enabled payment provider' })
+  payPaymentLink(
+    @Param('token') token: string,
+    @Body() dto: PublicInvoicePaymentDto,
+  ) {
+    return this.paymentsService.initializePublicPaymentLink(
+      token,
+      dto.installmentMonths,
+      dto.amount,
+      dto.provider,
+    );
   }
 
   @Public()
@@ -332,11 +365,11 @@ export class CommerceController {
     return this.paymentsService.verifyPublicPaymentLink(token, reference);
   }
 
-  // ---- Payments & Webhooks (Paystack, Flutterwave, OPay, Manual) ----
+  // ---- Payments & Webhooks (Paystack, Flutterwave, OPay, PayPal, Manual) ----
 
   @ApiBearerAuth()
   @Post('payments/initialize')
-  @ApiOperation({ summary: 'Initialize a payment (Paystack, Flutterwave, OPay, or Manual)' })
+  @ApiOperation({ summary: 'Initialize a payment using a configured provider' })
   initializePayment(
     @CurrentUser('id') userId: string,
     @Body() dto: InitializePaymentDto,

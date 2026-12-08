@@ -17,6 +17,8 @@ async function bootstrap() {
   const frontendOrigin = new URL(frontendUrl).origin;
   const allowedOrigins = new Set([
     frontendOrigin,
+    'https://roarinsightcorp.com',
+    'https://www.roarinsightcorp.com',
     'https://roarinsightcorp.vercel.app',
   ]);
 
@@ -48,7 +50,7 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle(appName)
     .setDescription(
-      'RoarInsightCorp Unified Business Backend: Identity/RBAC, Solutions & Feature Pricing Catalogue, Custom Configurator & Quotes, Inquiries, CMS/Portfolio, Commerce & Payments (Paystack, Flutterwave, OPay, Manual), Future Tech Academy LMS, and Operations.',
+      'RoarInsightCorp Unified Business Backend: Identity/RBAC, Solutions & Feature Pricing Catalogue, Custom Configurator & Quotes, Inquiries, CMS/Portfolio, Commerce & Payments (Paystack, Flutterwave, OPay, PayPal, Manual), Future Tech Academy LMS, and Operations.',
     )
     .setVersion('1.0')
     .addBearerAuth()

@@ -111,6 +111,8 @@ export class CreateArticleDto {
   readingTime?: number;
 }
 
+export class UpdateArticleDto extends PartialType(CreateArticleDto) {}
+
 export class CreateCommentDto {
   @ApiProperty()
   @IsString()
