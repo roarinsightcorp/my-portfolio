@@ -164,6 +164,13 @@ button { color: inherit; }
 .project-art-2 { background: #e8e8f0; }
 .project-art-3 { background: #f4e8dd; }
 .project-art-4 { background: #e5e9dd; }
+.project-art-hiring { background: #e4eee6; }
+.project-art-archive { background: #e5e9dd; }
+.project-art-phishing { background: #e4eee6; }
+.project-art-histopathology { background: #f4e8dd; }
+.project-art-threat { background: #e8e8f0; }
+.project-art-support { background: #e4eee6; }
+.project-art-edtech { background: #f1e9dc; }
 .project-art-tag { position: absolute; z-index: 2; top: 15px; left: 17px; display: flex; gap: 9px; align-items: center; padding: 7px 9px; border: 1px solid #ffffff99; color: #476254; background: #ffffff9e; font: 8px var(--mono); }
 .project-art-tag span { color: var(--orange); }
 .phishing-graphic { position: absolute; width: 205px; height: 160px; left: 50%; top: 54%; transform: translate(-50%, -50%); }
@@ -199,12 +206,14 @@ button { color: inherit; }
 .archive-label { position: absolute; right: 17px; bottom: 17px; color: #718578; font: 8px var(--mono); letter-spacing: .07em; text-align: right; }
 .archive-label span { display: block; margin-top: 5px; color: #b67a46; }
 .project-content { padding: 17px 19px 19px; }
-.project-meta { display: flex; gap: 8px; align-items: center; color: #87928c; font: 8px var(--mono); }
+.project-meta { display: flex; gap: 8px; align-items: center; justify-content: space-between; color: #87928c; font: 8px var(--mono); }
 .project-meta span + span::before { content: "·"; margin-right: 8px; color: #c0c8c0; }
+.project-badge { display: inline-flex; min-height: 24px; align-items: center; padding: 5px 8px; border: 1px solid #e6ece5; border-radius: 999px; color: #587264; background: #f7faf6; font: 700 8px/1.3 var(--mono); letter-spacing: .025em; }
 .project-content h3 { margin: 9px 0 0; font: 700 17px/1.3 var(--display); letter-spacing: -.03em; }
 .project-content > p { min-height: 39px; margin: 7px 0 14px; color: #78847e; font-size: 11px; line-height: 1.7; }
 .stack-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .stack-tags span { padding: 5px 7px; border: 1px solid #e8ede7; color: #607268; background: #f8faf7; font: 8px var(--mono); }
+.project-discuss-link { display: inline-flex; margin-top: 15px; }
 
 .configure-section { background: #f0f3ed; }
 .configure-intro { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; margin-bottom: 39px; }

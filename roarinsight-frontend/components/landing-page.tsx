@@ -9,6 +9,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   apiRequest,
   CatalogFeature,
@@ -19,7 +20,6 @@ import {
   formatPrice,
   formatPricingModel,
   ProfessionalService,
-  Project,
   Service,
   Solution,
 } from "@/lib/api";
@@ -29,7 +29,6 @@ import { StackedFeatureTabs } from "@/components/StackedFeatureTabs";
 type SiteData = {
   company: CompanyProfile;
   services: Service[];
-  projects: Project[];
   solutions: Solution[];
   categories: FeatureCategory[];
   professionalServices: ProfessionalService[];
@@ -142,33 +141,143 @@ function Icon({
   );
 }
 
-const evidenceLabel: Record<string, string> = {
-  VERIFIED: "Verified experience",
-  STRONGLY_SUPPORTED: "Strongly supported",
-  DEVELOPING: "Developing",
-  EXPERIMENTAL: "Experimental",
+type PortfolioCard = {
+  slug: string;
+  title: string;
+  badge: string;
+  summary: string;
+  stack: string[];
+  artwork:
+    | "hiring"
+    | "archive"
+    | "phishing"
+    | "histopathology"
+    | "threat"
+    | "support"
+    | "edtech";
 };
 
-const demoConcepts = [
+const verifiedWork: PortfolioCard[] = [
   {
-    slug: "whatsapp-property-assistant",
-    category: "PROPERTY · WHATSAPP",
-    title: "WhatsApp Property Inquiry Assistant",
+    slug: "linkedin-hiring-leads-engine",
+    title: "LinkedIn Hiring Leads & Company Research Engine",
+    badge: "VERIFIED · OPERATIONAL SYSTEM",
     summary:
-      "An illustrative chat flow that captures location, budget and property preferences, then organizes viewing requests for agent follow-up.",
-    stack: ["WhatsApp", "Property search", "Viewing requests"],
-    steps: ["SEARCH", "MATCH", "VIEWING"],
+      "Automated recruitment intelligence workflow that extracts hiring signals from Gmail, enriches company data via AI structured outputs, and logs actionable leads into Google Sheets, Google Drive, and PostgreSQL.",
+    stack: ["n8n", "PostgreSQL", "Gmail & Google Sheets API", "Docker"],
+    artwork: "hiring",
   },
   {
-    slug: "clinic-booking-and-invoicing",
-    category: "SERVICE WORKFLOWS",
-    title: "Clinic Booking & Order-to-Invoice",
+    slug: "digital-media-catalogue-processor",
+    title: "Large-Scale Digital Media Catalogue Processor (17,000+ Records)",
+    badge: "VERIFIED · DATA ENGINEERING",
     summary:
-      "Two sample flows: a patient requests an appointment and receives a reminder; a separate workflow turns an approved order into an invoice and tracks payment.",
-    stack: ["Clinic booking", "Orders", "Invoices", "PayTrain"],
-    steps: ["BOOK", "ORDER", "INVOICE"],
+      "Automated classification and deduplication pipeline that cleaned over 17,000 unstructured media assets—standardizing inconsistent filenames, extracting missing date metadata via regex, and exporting structured archive indexes.",
+    stack: ["Python", "Pandas", "Regex", "Structured CSV"],
+    artwork: "archive",
+  },
+  {
+    slug: "ai-phishing-url-detection",
+    title: "AI Phishing URL Detection Platform",
+    badge: "VERIFIED · CYBERSECURITY & ML",
+    summary:
+      "Machine-learning classification pipeline built to score and flag malicious phishing URLs using ensemble models (XGBoost, Random Forest, MLP) deployed over a serverless AWS inference architecture.",
+    stack: ["Python", "Scikit-Learn", "XGBoost", "AWS SageMaker & Lambda"],
+    artwork: "phishing",
+  },
+  {
+    slug: "colorectal-histopathology-classification",
+    title: "Colorectal Cancer Histopathology Image Classification",
+    badge: "VERIFIED · ACADEMIC AI RESEARCH",
+    summary:
+      "Computer vision deep-learning pipeline developed at Landmark University for preprocessing, augmenting, and classifying histopathology tissue slides to support diagnostic research.",
+    stack: ["Python", "PyTorch", "OpenCV", "NumPy"],
+    artwork: "histopathology",
   },
 ];
+
+const demoConcepts: PortfolioCard[] = [
+  {
+    slug: "threatdetect-asset-intelligence",
+    title: "ThreatDetect & Asset Intelligence Security Dashboard",
+    badge: "PROTOTYPE · CYBERSECURITY MONITORING",
+    summary:
+      "Network packet monitoring engine paired with a Next.js vulnerability and asset discovery interface for surfacing suspicious traffic anomalies and security posture insights.",
+    stack: ["Next.js", "FastAPI", "Scapy", "Prisma", "PostgreSQL"],
+    artwork: "threat",
+  },
+  {
+    slug: "omnichannel-ai-customer-support",
+    title: "Omnichannel AI Customer Support & WhatsApp Assistant",
+    badge: "DEMO CONCEPT · SME AUTOMATION",
+    summary:
+      "Conversational support architecture grounded on a business's private knowledge base (RAG) to answer FAQs, capture leads, and escalate complex inquiries to human staff via web or WhatsApp.",
+    stack: ["RAG / LLM", "n8n", "WhatsApp Business API", "Next.js"],
+    artwork: "support",
+  },
+  {
+    slug: "destiny-digital-hub-lms",
+    title: "Destiny Digital Hub (DDHub) & LMS Architecture",
+    badge: "PRODUCT ARCHITECTURE · EDTECH",
+    summary:
+      "Comprehensive product requirements and learner-pathway architecture designed for youth digital literacy, coding cohorts, and progress tracking across schools and STEM hubs.",
+    stack: ["System Architecture", "PRD", "Curriculum Design"],
+    artwork: "edtech",
+  },
+];
+
+function PortfolioArtwork({ card }: { card: PortfolioCard }) {
+  return (
+    <div className={`project-art project-art-${card.artwork}`} aria-hidden="true">
+      {card.artwork === "hiring" && (
+        <div className="flow-graphic">
+          <div className="flow-node"><span>01</span>GMAIL</div>
+          <i />
+          <div className="flow-node flow-node-active"><span>02</span>AI</div>
+          <i />
+          <div className="flow-node"><span>03</span>SHEETS</div>
+          <div className="flow-orbit">HIRING SIGNALS · GOOGLE DRIVE</div>
+        </div>
+      )}
+      {card.artwork === "archive" && (
+        <div className="archive-graphic">
+          <div className="archive-big">17<span>k+</span></div>
+          <div className="archive-lines"><i /><i /><i /><i /></div>
+          <div className="archive-label">MEDIA ASSETS <span>CLASSIFIED · INDEXED</span></div>
+        </div>
+      )}
+      {(card.artwork === "phishing" || card.artwork === "threat") && (
+        <div className="phishing-graphic">
+          <div className="scan-ring ring-a" /><div className="scan-ring ring-b" />
+          <span className="scan-core"><Icon name="shield" size={28} /></span>
+          <span className="scan-point point-a" /><span className="scan-point point-b" />
+          <span className="scan-point point-c" /><span className="scan-point point-d" />
+          <div className="scan-caption">
+            {card.artwork === "threat" ? "ASSET SIGNALS" : "URL SIGNALS"} <b>ANALYSED</b>
+          </div>
+        </div>
+      )}
+      {card.artwork === "histopathology" && (
+        <div className="cells-graphic">
+          <div className="cell-grid">{Array.from({ length: 25 }, (_, cell) => <i key={cell} />)}</div>
+          <div className="cell-label">HISTOPATHOLOGY <span>RESEARCH</span></div>
+        </div>
+      )}
+      {(card.artwork === "support" || card.artwork === "edtech") && (
+        <div className="flow-graphic">
+          {(card.artwork === "support" ? ["WEB", "RAG", "HUMAN"] : ["CURRICULUM", "COHORT", "PROGRESS"]).map((step, index) => (
+            <span className={index === 1 ? "flow-node flow-node-active" : "flow-node"} key={step}>
+              <span>0{index + 1}</span>{step}
+            </span>
+          )).flatMap((node, index, steps) => index < steps.length - 1 ? [node, <i key={`arrow-${index}`} />] : [node])}
+          <div className="flow-orbit">
+            {card.artwork === "support" ? "KNOWLEDGE · ESCALATION" : "LEARNER PATHWAYS"}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const logoSrc =
   process.env.NEXT_PUBLIC_BRAND_LOGO_URL || "/images/logo.png";
@@ -222,6 +331,7 @@ export function LandingPage() {
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [expandedCardText, setExpandedCardText] = useState<string | null>(null);
   const [showDemoConcepts, setShowDemoConcepts] = useState(false);
+  const reducedMotion = useReducedMotion();
   const [configMode, setConfigMode] = useState<"solutions" | "features">(
     "solutions",
   );
@@ -259,14 +369,12 @@ export function LandingPage() {
       const [
         company,
         services,
-        projects,
         solutions,
         categories,
         professionalServices,
       ] = await Promise.all([
         apiRequest<CompanyProfile>("/content/company"),
         apiRequest<Service[]>("/content/services"),
-        apiRequest<Project[]>("/content/projects?featured=true"),
         apiRequest<Solution[]>("/catalog/solutions"),
         apiRequest<FeatureCategory[]>("/catalog/features"),
         apiRequest<ProfessionalService[]>("/catalog/professional-services"),
@@ -274,7 +382,6 @@ export function LandingPage() {
       setSiteData({
         company,
         services,
-        projects,
         solutions,
         categories,
         professionalServices,
@@ -485,7 +592,6 @@ export function LandingPage() {
   }
 
   const company = siteData?.company;
-  const featuredProjects = (siteData?.projects ?? []).slice(0, 2);
   const phone = company?.whatsapp || company?.phone || "+234 907 573 4956";
   const phoneDigits = phone.replace(/[^\d+]/g, "");
   const whatsappNumber = phoneDigits.replace(/\D/g, "");
@@ -655,127 +761,92 @@ export function LandingPage() {
             </div>
             <p>Explore verified work or clearly labeled demo concepts—without presenting ideas as client results.</p>
           </div>
-          <div className="filter-chips project-view-toggle" role="group" aria-label="Portfolio examples">
+          <div className="filter-chips project-view-toggle" role="tablist" aria-label="Portfolio examples">
             <button
               type="button"
+              role="tab"
+              id="verified-work-tab"
               className={`filter-chip ${!showDemoConcepts ? "selected" : ""}`}
-              aria-pressed={!showDemoConcepts}
+              aria-selected={!showDemoConcepts}
+              aria-controls="portfolio-panel"
               onClick={() => setShowDemoConcepts(false)}
             >
               Verified work
             </button>
             <button
               type="button"
+              role="tab"
+              id="demo-concepts-tab"
               className={`filter-chip ${showDemoConcepts ? "selected" : ""}`}
-              aria-pressed={showDemoConcepts}
+              aria-selected={showDemoConcepts}
+              aria-controls="portfolio-panel"
               onClick={() => setShowDemoConcepts(true)}
             >
-              Demo concepts
+              Demo Concepts & Architectures
             </button>
           </div>
           {showDemoConcepts && (
             <p className="project-disclaimer">
-              These are illustrative workflow concepts, not completed client case studies.
+              Illustrative prototypes and product architecture—not verified client deliveries.
             </p>
           )}
-          <div className="project-grid">
-            {showDemoConcepts
-              ? demoConcepts.map((demo, index) => (
-                  <article className={`project-card project-card-${index + 1}`} key={demo.slug}>
-                    <div className={`project-art project-art-${index + 1}`}>
-                      <div className="project-art-tag">{demo.category} <span>↗</span></div>
-                      <div className="flow-graphic">
-                        {demo.steps.map((step, stepIndex) => (
-                          <div className={stepIndex === 1 ? "flow-node flow-node-active" : "flow-node"} key={step}>
-                            <span>0{stepIndex + 1}</span>{step}
-                          </div>
-                        )).flatMap((node, stepIndex) => stepIndex < demo.steps.length - 1 ? [node, <i key={`arrow-${stepIndex}`} />] : [node])}
-                        <div className="flow-orbit">ILLUSTRATIVE FLOW <span>↗</span></div>
-                      </div>
-                    </div>
-                    <div className="project-content">
-                      <div className="project-meta">
-                        <span>Demo concept</span>
-                        <span>Not a client delivery</span>
-                      </div>
-                      <h3>{demo.title}</h3>
-                      <p>{demo.summary}</p>
-                      <div className="stack-tags">{demo.stack.map((item) => <span key={item}>{item}</span>)}</div>
-                      <a
-                        className="text-link"
-                        href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hi RoarInsight, I'd like to discuss the ${demo.title} demo concept.`)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Discuss this workflow <Icon name="arrow" size={15} />
-                      </a>
-                    </div>
-                  </article>
-                ))
-              : featuredProjects.map((project, index) => (
-                <article
-                  className={`project-card project-card-${index + 1}${expandedCardText === `project:${project.slug}` ? " text-expanded" : ""}`}
-                  key={project.slug}
+          <AnimatePresence mode="wait">
+            <motion.div
+              animate={{ opacity: 1, y: 0 }}
+              aria-labelledby={showDemoConcepts ? "demo-concepts-tab" : "verified-work-tab"}
+              className="project-grid"
+              exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
+              id="portfolio-panel"
+              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+              key={showDemoConcepts ? "demo-concepts" : "verified-work"}
+              role="tabpanel"
+              tabIndex={0}
+              transition={reducedMotion ? { duration: 0 } : { duration: 0.22, ease: "easeOut" }}
+            >
+              {(showDemoConcepts ? demoConcepts : verifiedWork).map((card, index) => (
+                <motion.article
+                  animate={{ opacity: 1, y: 0 }}
+                  className={`project-card project-card-${index + 1}${expandedCardText === `project:${card.slug}` ? " text-expanded" : ""}`}
+                  initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                  key={card.slug}
+                  transition={
+                    reducedMotion
+                      ? { duration: 0 }
+                      : { duration: 0.3, delay: index * 0.06, ease: "easeOut" }
+                  }
                 >
-                  <div className={`project-art project-art-${index + 1}`}>
-                    <div className="project-art-tag">{project.category} <span>↗</span></div>
-                    {index === 0 && (
-                      <div className="phishing-graphic">
-                        <div className="scan-ring ring-a" /><div className="scan-ring ring-b" />
-                        <span className="scan-core"><Icon name="shield" size={28} /></span>
-                        <span className="scan-point point-a" /><span className="scan-point point-b" />
-                        <span className="scan-point point-c" /><span className="scan-point point-d" />
-                        <div className="scan-caption">URL SIGNALS <b>ANALYSED</b></div>
-                      </div>
-                    )}
-                    {index === 1 && (
-                      <div className="flow-graphic">
-                        <div className="flow-node"><span>01</span>INBOX</div>
-                        <i />
-                        <div className="flow-node flow-node-active"><span>02</span>n8n</div>
-                        <i />
-                        <div className="flow-node"><span>03</span>DATA</div>
-                        <div className="flow-orbit">AUTOMATED FLOW <span>↗</span></div>
-                      </div>
-                    )}
-                    {index === 2 && (
-                      <div className="cells-graphic">
-                        <div className="cell-grid">{Array.from({ length: 25 }, (_, cell) => <i key={cell} />)}</div>
-                        <div className="cell-label">IMAGE CLASSIFICATION <span>RESEARCH</span></div>
-                      </div>
-                    )}
-                    {index > 2 && (
-                      <div className="archive-graphic">
-                        <div className="archive-big">17<span>k+</span></div>
-                        <div className="archive-lines"><i /><i /><i /><i /></div>
-                        <div className="archive-label">RECORDS CLEANED <span>PYTHON · PANDAS</span></div>
-                      </div>
-                    )}
-                  </div>
+                  <PortfolioArtwork card={card} />
                   <div className="project-content">
                     <div className="project-meta">
-                      <span>{project.projectStatus}</span>
-                      <span>{evidenceLabel[project.evidenceLevel] || project.evidenceLevel}</span>
+                      <span className="project-badge">{card.badge}</span>
                       <button
                         type="button"
                         className="card-text-toggle"
-                        aria-label={expandedCardText === `project:${project.slug}` ? "Use standard text size" : "Enlarge card text"}
-                        aria-pressed={expandedCardText === `project:${project.slug}`}
-                        onClick={() => setExpandedCardText((current) => current === `project:${project.slug}` ? null : `project:${project.slug}`)}
+                        aria-label={expandedCardText === `project:${card.slug}` ? "Use standard text size" : "Enlarge card text"}
+                        aria-pressed={expandedCardText === `project:${card.slug}`}
+                        onClick={() => setExpandedCardText((current) => current === `project:${card.slug}` ? null : `project:${card.slug}`)}
                       >
-                        {expandedCardText === `project:${project.slug}` ? "A-" : "A+"}
+                        {expandedCardText === `project:${card.slug}` ? "A-" : "A+"}
                       </button>
                     </div>
-                    <h3>{project.title}</h3>
-                    <p>{project.summary}</p>
-                    <div className="stack-tags">{project.stack.slice(0, 4).map((item) => <span key={item}>{item}</span>)}</div>
+                    <h3>{card.title}</h3>
+                    <p>{card.summary}</p>
+                    <div className="stack-tags">{card.stack.map((item) => <span key={item}>{item}</span>)}</div>
+                    {showDemoConcepts && (
+                      <a
+                        className="text-link project-discuss-link"
+                        href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hi RoarInsight, I'd like to discuss the ${card.title} concept.`)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Discuss this concept <Icon name="arrow" size={15} />
+                      </a>
+                    )}
                   </div>
-                </article>
+                </motion.article>
               ))}
-          </div>
-          {!showDemoConcepts && siteData && siteData.projects.length === 0 && (
-            <p className="empty-note">No featured projects are published yet.</p>
-          )}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </section>
 
