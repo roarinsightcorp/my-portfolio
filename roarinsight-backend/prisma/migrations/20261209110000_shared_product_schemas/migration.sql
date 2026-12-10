@@ -1,0 +1,3 @@
+CREATE SCHEMA IF NOT EXISTS "gbyt_ecommerce";
+CREATE SCHEMA IF NOT EXISTS "paytrain_corp";
+CREATE SCHEMA IF NOT EXISTS "lux_let";

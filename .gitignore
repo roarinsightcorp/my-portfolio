@@ -1,1 +1,6 @@
 roarinsight-frontend/.env.local
+
+# These product directories are independent Git repositories.
+products/Lux-Let/
+products/gbyt-ecommerce/
+products/paytrainCorp/

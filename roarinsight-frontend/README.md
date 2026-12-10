@@ -45,6 +45,14 @@ Product checkout, course orders and customer invoice payments use Paystack-hoste
 the same-origin `/api/auth/commerce/*` proxy so access and refresh tokens remain in HttpOnly
 cookies. Provider webhooks are server-to-server endpoints and do not have frontend pages.
 
+## Product applications
+
+The separately deployed Lux-Let and Gbyte frontends can be linked from `/products` by setting
+`NEXT_PUBLIC_LUX_LET_URL` and `NEXT_PUBLIC_GBYTE_COMMERCE_URL` at build time. Without those
+URLs, Lux-Let remains marked as in development and Gbyte opens the main RoarInsight shop.
+These are public frontend URLs; database credentials belong only in the respective backend
+environments.
+
 ## Customer accounts
 
 The public account routes are `/login`, `/register`, `/forgot-password`, `/reset-password`,

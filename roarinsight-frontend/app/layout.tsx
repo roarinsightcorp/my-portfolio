@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SiteBrandBar } from "@/components/site-brand-bar";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -62,6 +63,17 @@ const organizationSchema = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "RoarInsightCorp",
+  foundingDate: "March 2024", 
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Ikeja",
+    addressRegion: "Lagos",
+    addressCountry: "Nigeria"
+  },
+  founder: {
+    "@type": "Person",
+    name: "Daniel Irorunoluwa Akinyemi"
+  },
   url: "https://roarinsightcorp.com/",
   logo: {
     "@type": "ImageObject",
@@ -98,6 +110,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <SiteBrandBar />
         {children}
         <script
           type="application/ld+json"

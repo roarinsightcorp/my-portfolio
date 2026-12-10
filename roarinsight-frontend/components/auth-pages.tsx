@@ -64,9 +64,6 @@ function AuthFrame({
 }) {
   return (
     <main className="auth-page">
-      <Link className="auth-home-link" href="/">
-        <span aria-hidden="true">←</span> RoarInsightCorp
-      </Link>
       <div className="auth-layout">
         <aside className="auth-visual" aria-hidden="true">
           <div className="auth-visual-mark">

@@ -14,6 +14,32 @@ export type IntegratedProduct = {
   capabilities: readonly string[];
 };
 
+function configuredFrontendUrl(variable: string, value: string | undefined) {
+  if (!value) return undefined;
+
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`${variable} must be a valid HTTP or HTTPS URL.`);
+  }
+
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error(`${variable} must use HTTP or HTTPS.`);
+  }
+
+  return url.toString().replace(/\/$/, "");
+}
+
+const luxLetUrl = configuredFrontendUrl(
+  "NEXT_PUBLIC_LUX_LET_URL",
+  process.env.NEXT_PUBLIC_LUX_LET_URL,
+);
+const gbyteCommerceUrl = configuredFrontendUrl(
+  "NEXT_PUBLIC_GBYTE_COMMERCE_URL",
+  process.env.NEXT_PUBLIC_GBYTE_COMMERCE_URL,
+);
+
 export const integratedProducts: readonly IntegratedProduct[] = [
   {
     slug: "paytrain",
@@ -52,8 +78,8 @@ export const integratedProducts: readonly IntegratedProduct[] = [
     shortName: "Event stays",
     description:
       "Discover and manage short stays near the regions where RoarInsight events and training programmes are hosted.",
-    status: "coming_soon",
-    href: "/products/lux-let",
+    status: luxLetUrl ? "live" : "coming_soon",
+    href: luxLetUrl ?? "/products/lux-let",
     audience: "Event guests and programme participants",
     capabilities: [
       "Regional availability",
@@ -67,8 +93,8 @@ export const integratedProducts: readonly IntegratedProduct[] = [
     shortName: "Digital marketplace",
     description:
       "A future marketplace for scripts, tools, architecture, design assets, and technology resources.",
-    status: "integrated",
-    href: "/shop",
+    status: gbyteCommerceUrl ? "live" : "integrated",
+    href: gbyteCommerceUrl ?? "/shop",
     audience: "Customers buying digital technology resources",
     capabilities: [
       "Digital product catalogue",

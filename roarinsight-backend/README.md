@@ -44,6 +44,14 @@ enabled only outside production. The legacy Vercel origin remains allowed during
 Set `APP_URL` to the public API origin in deployment. The backend currently uses `DATABASE_URL`;
 `DATABASE_URL_POOLED` is not wired into the Prisma runtime or migration configuration.
 
+The Prisma migrations also create the `gbyt_ecommerce`, `paytrain_corp`, and
+`lux_let` PostgreSQL schemas in this same database. Product-specific applications
+use those namespaces to avoid table and migration collisions; deploy these
+migrations before running their own migrations. Their presence does not merge
+product accounts or ledgers with the main platform. The integrated PayTrain
+customer experience continues to use the main `public` schema's commerce,
+invoice, and payment records.
+
 Registration verification and password recovery use Resend. Configure `RESEND_API_KEY` and
 `EMAIL_FROM` with a sender domain verified by Resend, and set `FRONTEND_URL` to the frontend
 origin that serves `/verify-email` and `/reset-password`. Registration requires verification;

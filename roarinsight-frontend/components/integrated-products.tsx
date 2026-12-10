@@ -1,11 +1,41 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   getIntegratedProduct,
   integratedProducts,
   type IntegratedProduct,
 } from "@/lib/product-integrations";
+
+function ProductLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className: string;
+  children: ReactNode;
+}) {
+  if (href.startsWith("http://") || href.startsWith("https://")) {
+    return (
+      <a
+        className={className}
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {children}
+      </a>
+    );
+  }
+
+  return (
+    <Link className={className} href={href}>
+      {children}
+    </Link>
+  );
+}
 
 function statusLabel(status: IntegratedProduct["status"]) {
   if (status === "live") return "Live";
@@ -45,13 +75,13 @@ export function IntegratedProductGrid({
               </ul>
             </>
           )}
-          <Link
+          <ProductLink
             className={compact ? "portal-inline-link" : "commerce-button"}
             href={product.href}
           >
             {product.status === "coming_soon" ? "View roadmap" : "Open"}{" "}
             <span aria-hidden="true">↗</span>
-          </Link>
+          </ProductLink>
         </article>
       ))}
     </div>
@@ -77,9 +107,9 @@ export function IntegratedProductDetail({ slug }: { slug: string }) {
         ))}
       </ul>
       {product.status !== "coming_soon" ? (
-        <Link className="commerce-button" href={product.href}>
+        <ProductLink className="commerce-button" href={product.href}>
           Open {product.shortName} <span aria-hidden="true">↗</span>
-        </Link>
+        </ProductLink>
       ) : (
         <Link className="commerce-link-button" href="/account">
           Return to your account
