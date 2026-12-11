@@ -10,10 +10,29 @@ import { IntegratedProductGrid } from "@/components/integrated-products";
 type AccountProfile = {
   firstName: string;
   lastName: string;
+  avatar?: string | null;
   bio?: string | null;
   timezone?: string | null;
   country?: string | null;
   city?: string | null;
+};
+
+type UserSession = {
+  id: string;
+  userAgent?: string | null;
+  ipAddress?: string | null;
+  lastUsedAt?: string | null;
+  expiresAt: string;
+  createdAt: string;
+};
+
+type UserNotification = {
+  id: string;
+  title: string;
+  body: string;
+  type: string;
+  status: string;
+  createdAt: string;
 };
 
 type AccountUser = {
@@ -186,6 +205,10 @@ export function AccountDashboardPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [quotes, setQuotes] = useState<Quote[]>([]);
+  const [sessions, setSessions] = useState<UserSession[]>([]);
+  const [notifications, setNotifications] = useState<UserNotification[]>([]);
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [savingAvatar, setSavingAvatar] = useState(false);
   const [profileFields, setProfileFields] = useState<ProfileFields>({
     firstName: "",
     lastName: "",
@@ -221,6 +244,7 @@ export function AccountDashboardPage() {
         country: currentUser.profile?.country ?? "",
         city: currentUser.profile?.city ?? "",
       });
+      setAvatarUrl(currentUser.profile?.avatar ?? "");
     } catch (requestFailure) {
       if (requestFailure instanceof CustomerApiError && requestFailure.status === 401) {
         setSignedOut(true);
@@ -231,13 +255,21 @@ export function AccountDashboardPage() {
       return;
     }
 
-    const [learningResult, ordersResult, invoicesResult, quotesResult] =
+    const [learningResult, ordersResult, invoicesResult, quotesResult, sessionsResult, notificationsResult] =
       await Promise.allSettled([
         customerRequest<Enrollment[]>("learning/enrollments/mine"),
         customerRequest<Order[]>("commerce/orders/mine"),
         customerRequest<Invoice[]>("commerce/invoices/mine"),
         customerRequest<Quote[]>("commerce/quotes/mine"),
+        customerRequest<UserSession[]>("users/me/sessions"),
+        customerRequest<UserNotification[]>("operations/notifications"),
       ]);
+    if (sessionsResult.status === "fulfilled") {
+      setSessions(sessionsResult.value);
+    }
+    if (notificationsResult.status === "fulfilled") {
+      setNotifications(notificationsResult.value);
+    }
 
     if (learningResult.status === "fulfilled") {
       setEnrollments(learningResult.value);
@@ -307,6 +339,67 @@ export function AccountDashboardPage() {
     }
   }
 
+  async function signOutAllDevices() {
+    setSigningOut(true);
+    setError("");
+    try {
+      await customerRequest("logout-all", { method: "POST" });
+      router.replace("/login");
+      router.refresh();
+    } catch (requestFailure) {
+      setError(requestError(requestFailure, "Could not sign out of all sessions."));
+      setSigningOut(false);
+    }
+  }
+
+  async function revokeSession(sessionId: string) {
+    setError("");
+    try {
+      await customerRequest(`users/me/sessions/${encodeURIComponent(sessionId)}`, {
+        method: "DELETE",
+      });
+      setSessions((current) => current.filter((item) => item.id !== sessionId));
+      setNotice("Session revoked.");
+    } catch (requestFailure) {
+      setError(requestError(requestFailure, "Could not revoke session."));
+    }
+  }
+
+  async function markNotificationRead(notificationId: string) {
+    try {
+      await customerRequest(`operations/notifications/${encodeURIComponent(notificationId)}/read`, {
+        method: "PATCH",
+      });
+      setNotifications((current) =>
+        current.map((item) =>
+          item.id === notificationId ? { ...item, status: "READ" } : item,
+        ),
+      );
+    } catch {
+      // Non-critical
+    }
+  }
+
+  async function saveAvatar(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!avatarUrl.trim()) return;
+    setSavingAvatar(true);
+    setError("");
+    setNotice("");
+    try {
+      await customerRequest("users/me/avatar", {
+        method: "PATCH",
+        body: JSON.stringify({ avatar: avatarUrl.trim() }),
+      });
+      setNotice("Avatar updated.");
+      await loadDashboard();
+    } catch (requestFailure) {
+      setError(requestError(requestFailure, "Avatar could not be saved."));
+    } finally {
+      setSavingAvatar(false);
+    }
+  }
+
   const roles = user?.roles ?? [];
   const description = roleDescription(roles);
   const isStudent = roles.includes("STUDENT") || enrollments.length > 0;
@@ -365,7 +458,11 @@ export function AccountDashboardPage() {
               </div>
               <div className="portal-hero-user">
                 <span className="portal-avatar" aria-hidden="true">
-                  {(user.profile?.firstName?.[0] ?? user.username[0] ?? "R").toUpperCase()}
+                  {user.profile?.avatar ? (
+                    <img src={user.profile.avatar} alt="" style={{ width: "100%", height: "100%", borderRadius: "inherit", objectFit: "cover" }} />
+                  ) : (
+                    (user.profile?.firstName?.[0] ?? user.username[0] ?? "R").toUpperCase()
+                  )}
                 </span>
                 <div>
                   <strong>{user.profile?.firstName || user.username}</strong>
@@ -520,13 +617,27 @@ export function AccountDashboardPage() {
                   <div className="portal-detail-row"><span>Member since</span><strong>{dateLabel(user.createdAt)}</strong></div>
                   {user.phone && <div className="portal-detail-row"><span>Phone</span><strong>{user.phone}</strong></div>}
                   <Link className="portal-inline-link" href="/change-password">Change password <span aria-hidden="true">↗</span></Link>
-                  <button className="auth-quiet-button" type="button" onClick={() => void signOut()} disabled={signingOut}>
-                    {signingOut ? "Signing out…" : "Sign out"}
-                  </button>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+                    <button className="auth-quiet-button" type="button" onClick={() => void signOut()} disabled={signingOut}>
+                      {signingOut ? "Signing out…" : "Sign out"}
+                    </button>
+                    <button className="auth-quiet-button" type="button" onClick={() => void signOutAllDevices()} disabled={signingOut}>
+                      Sign out all devices
+                    </button>
+                  </div>
                 </div>
 
                 <details className="portal-profile-editor">
-                  <summary>Edit your profile</summary>
+                  <summary>Edit your profile &amp; avatar</summary>
+                  <form className="portal-profile-form" onSubmit={(event) => void saveAvatar(event)} style={{ marginBottom: 14 }}>
+                    <label>
+                      Avatar image URL
+                      <input type="url" placeholder="https://..." value={avatarUrl} onChange={(event) => setAvatarUrl(event.target.value)} required />
+                    </label>
+                    <button className="admin-secondary-button" type="submit" disabled={savingAvatar}>
+                      {savingAvatar ? "Updating…" : "Update avatar"}
+                    </button>
+                  </form>
                   <form className="portal-profile-form" onSubmit={(event) => void saveProfile(event)}>
                     <div className="portal-form-row">
                       <label>First name<input required autoComplete="given-name" value={profileFields.firstName} onChange={(event) => setProfileFields((current) => ({ ...current, firstName: event.target.value }))} /></label>
@@ -544,6 +655,81 @@ export function AccountDashboardPage() {
                   </form>
                 </details>
               </div>
+            </section>
+
+            <section className="portal-section" aria-labelledby="portal-notifications-heading">
+              <div className="portal-section-heading">
+                <div>
+                  <p className="portal-eyebrow">INBOX</p>
+                  <h2 id="portal-notifications-heading">
+                    Notifications ({notifications.filter((n) => n.status !== "READ").length} unread)
+                  </h2>
+                </div>
+              </div>
+              {notifications.length === 0 ? (
+                <div className="portal-empty portal-empty-inline">
+                  <p>No notifications yet. Updates about quotes, payments, and courses appear here.</p>
+                </div>
+              ) : (
+                <div className="portal-order-list">
+                  {notifications.slice(0, 12).map((item) => (
+                    <article className="portal-order-card" key={item.id}>
+                      <div className="portal-order-heading">
+                        <div>
+                          <span>{item.type.replaceAll("_", " ")} · {dateLabel(item.createdAt)}</span>
+                          <h3>{item.title}</h3>
+                        </div>
+                        {item.status !== "READ" ? (
+                          <button
+                            type="button"
+                            className="commerce-link-button"
+                            onClick={() => void markNotificationRead(item.id)}
+                          >
+                            Mark read
+                          </button>
+                        ) : (
+                          <small className="admin-muted">Read</small>
+                        )}
+                      </div>
+                      <p style={{ margin: "6px 0 0", fontSize: 12, color: "var(--muted)" }}>{item.body}</p>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="portal-section" aria-labelledby="portal-sessions-heading">
+              <div className="portal-section-heading">
+                <div>
+                  <p className="portal-eyebrow">ACTIVE SESSIONS</p>
+                  <h2 id="portal-sessions-heading">Signed-in devices ({sessions.length})</h2>
+                </div>
+              </div>
+              {sessions.length === 0 ? (
+                <div className="portal-empty portal-empty-inline">
+                  <p>No active session records returned.</p>
+                </div>
+              ) : (
+                <div className="portal-order-list">
+                  {sessions.map((item) => (
+                    <article className="portal-order-card" key={item.id}>
+                      <div className="portal-order-heading">
+                        <div>
+                          <span>{item.ipAddress || "Unknown IP"} · Expires {dateLabel(item.expiresAt)}</span>
+                          <h3>{item.userAgent ? item.userAgent.slice(0, 80) : "Browser session"}</h3>
+                        </div>
+                        <button
+                          type="button"
+                          className="commerce-link-button"
+                          onClick={() => void revokeSession(item.id)}
+                        >
+                          Revoke
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
             </section>
 
             <footer className="portal-footer">

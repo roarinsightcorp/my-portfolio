@@ -4,6 +4,12 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AdminBusinessIntelligence } from "@/components/admin-business-intelligence";
 import { AdminCatalogManager } from "@/components/admin-catalog-manager";
+import {
+  AdminAuditLogsPanel,
+  AdminConfiguratorCmsPanel,
+  AdminCouponsPanel,
+  AdminUsersRbacPanel,
+} from "@/components/admin-operations-panels";
 import { adminRequest } from "@/lib/admin-api";
 import { PaymentProviderSettings } from "@/components/payment-provider-settings";
 
@@ -123,7 +129,11 @@ type PortalTab =
   | "orders"
   | "invoices"
   | "payments"
+  | "coupons"
   | "catalog"
+  | "cms"
+  | "users"
+  | "audit"
   | "intelligence"
   | "payment-settings";
 
@@ -134,7 +144,11 @@ const tabs: { id: PortalTab; label: string }[] = [
   { id: "orders", label: "Orders" },
   { id: "invoices", label: "Invoices" },
   { id: "payments", label: "Payments" },
+  { id: "coupons", label: "Coupons" },
   { id: "catalog", label: "Products & services" },
+  { id: "cms", label: "Configurator & portfolio" },
+  { id: "users", label: "Users & RBAC" },
+  { id: "audit", label: "Audit logs" },
   { id: "intelligence", label: "Business intelligence" },
   { id: "payment-settings", label: "Payment providers" },
 ];
@@ -184,7 +198,9 @@ export function AdminPortal() {
   const [password, setPassword] = useState("");
   const [quoteAmounts, setQuoteAmounts] = useState<Record<string, string>>({});
   const [quoteNotes, setQuoteNotes] = useState<Record<string, string>>({});
+  const [inquiryNotes, setInquiryNotes] = useState<Record<string, string>>({});
   const [orderNotes, setOrderNotes] = useState<Record<string, string>>({});
+  const [recordFilter, setRecordFilter] = useState("");
 
   const loadData = useCallback(async () => {
     setBusy(true);
@@ -229,6 +245,13 @@ export function AdminPortal() {
         const next = { ...current };
         for (const order of orders.data) {
           if (next[order.id] === undefined) next[order.id] = order.notes ?? "";
+        }
+        return next;
+      });
+      setInquiryNotes((current) => {
+        const next = { ...current };
+        for (const inquiry of inquiries.data) {
+          if (next[inquiry.id] === undefined) next[inquiry.id] = inquiry.internalNotes ?? "";
         }
         return next;
       });
@@ -355,12 +378,15 @@ export function AdminPortal() {
     }
   }
 
-  async function updateInquiry(inquiry: Inquiry, status: string) {
+  async function updateInquiry(inquiry: Inquiry, status?: string) {
     setError("");
     try {
       await adminRequest(`inquiries/${inquiry.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({
+          internalNotes: inquiryNotes[inquiry.id] ?? inquiry.internalNotes ?? "",
+          ...(status ? { status } : {}),
+        }),
       });
       setNotice(`Inquiry from ${inquiry.name} updated.`);
       await loadData();
@@ -428,6 +454,41 @@ export function AdminPortal() {
           ? verifyError.message
           : "Could not verify the manual payment.",
       );
+    }
+  }
+
+  async function refundPayment(payment: PaymentRecord) {
+    const reason = window.prompt(
+      `Enter refund reason for ${payment.reference} (${money(payment.amount, payment.currency)}):`,
+      "Customer refund",
+    );
+    if (reason === null) return;
+    const dispatch =
+      ["PAYSTACK", "PAYPAL"].includes(payment.provider) &&
+      window.confirm(
+        `Dispatch refund directly via ${payment.provider} API? Click Cancel to record a manual/dashboard-confirmed refund instead.`,
+      );
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await adminRequest(`commerce/payments/${payment.id}/refund`, {
+        method: "POST",
+        body: JSON.stringify({
+          reason: reason.trim() || undefined,
+          dispatchToGateway: dispatch,
+        }),
+      });
+      setNotice(`Payment ${payment.reference} marked refunded.`);
+      await loadData();
+    } catch (refundError) {
+      setError(
+        refundError instanceof Error
+          ? refundError.message
+          : "Payment refund failed.",
+      );
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -569,13 +630,29 @@ export function AdminPortal() {
               )}
 
               {activeTab === "catalog" && <AdminCatalogManager />}
+              {activeTab === "coupons" && <AdminCouponsPanel />}
+              {activeTab === "cms" && <AdminConfiguratorCmsPanel />}
+              {activeTab === "users" && <AdminUsersRbacPanel />}
+              {activeTab === "audit" && <AdminAuditLogsPanel />}
               {activeTab === "intelligence" && <AdminBusinessIntelligence />}
               {activeTab === "payment-settings" && isOwner && <PaymentProviderSettings />}
+
+              {["quotes", "inquiries", "orders", "invoices", "payments"].includes(activeTab) && (
+                <div style={{ marginBottom: 16 }}>
+                  <input
+                    type="search"
+                    placeholder={`Filter ${activeTab}…`}
+                    value={recordFilter}
+                    onChange={(event) => setRecordFilter(event.target.value)}
+                    style={{ width: "min(360px, 100%)", minHeight: 36, padding: "6px 10px", border: "1px solid var(--line)", borderRadius: 5 }}
+                  />
+                </div>
+              )}
 
               {activeTab === "quotes" && (
                 <RecordList
                   empty="No quotes have been submitted yet."
-                  items={data.quotes}
+                  items={data.quotes.filter((q) => !recordFilter.trim() || `${q.quoteNumber} ${q.clientName} ${q.clientEmail} ${q.status}`.toLowerCase().includes(recordFilter.toLowerCase()))}
                   render={(quote) => (
                     <article className="admin-record" key={quote.id}>
                       <div className="admin-record-head">
@@ -623,7 +700,7 @@ export function AdminPortal() {
               {activeTab === "inquiries" && (
                 <RecordList
                   empty="No inquiries have been submitted yet."
-                  items={data.inquiries}
+                  items={data.inquiries.filter((inq) => !recordFilter.trim() || `${inq.name} ${inq.email} ${inq.subject} ${inq.status}`.toLowerCase().includes(recordFilter.toLowerCase()))}
                   render={(inquiry) => (
                     <article className="admin-record" key={inquiry.id}>
                       <div className="admin-record-head">
@@ -634,12 +711,25 @@ export function AdminPortal() {
                       <a className="admin-contact-link" href={`mailto:${inquiry.email}`}>{inquiry.email}</a>
                       {inquiry.phone && <a className="admin-contact-link" href={`tel:${inquiry.phone}`}>{inquiry.phone}</a>}
                       <p className="admin-message">{inquiry.message}</p>
-                      <label className="admin-inline-field">
-                        Update lead status
-                        <select value={inquiry.status} onChange={(event) => void updateInquiry(inquiry, event.target.value)} disabled={busy}>
-                          {inquiryStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
-                        </select>
-                      </label>
+                      <div className="admin-record-actions">
+                        <label className="admin-inline-field">
+                          Update lead status
+                          <select value={inquiry.status} onChange={(event) => void updateInquiry(inquiry, event.target.value)} disabled={busy}>
+                            {inquiryStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
+                          </select>
+                        </label>
+                        <label className="admin-inline-field admin-notes-field">
+                          Internal note
+                          <textarea
+                            rows={2}
+                            value={inquiryNotes[inquiry.id] ?? ""}
+                            onChange={(event) => setInquiryNotes((current) => ({ ...current, [inquiry.id]: event.target.value }))}
+                          />
+                        </label>
+                        <button type="button" className="admin-secondary-button" onClick={() => void updateInquiry(inquiry)} disabled={busy}>
+                          Save note
+                        </button>
+                      </div>
                     </article>
                   )}
                 />
@@ -648,7 +738,7 @@ export function AdminPortal() {
               {activeTab === "orders" && (
                 <RecordList
                   empty="Orders created from accepted quotes or checkout will appear here."
-                  items={data.orders}
+                  items={data.orders.filter((o) => !recordFilter.trim() || `${o.orderNumber} ${o.orderStatus} ${o.paymentStatus} ${o.user?.email ?? ""}`.toLowerCase().includes(recordFilter.toLowerCase()))}
                   render={(order) => (
                     <article className="admin-record" key={order.id}>
                       <div className="admin-record-head">
@@ -684,7 +774,7 @@ export function AdminPortal() {
               {activeTab === "invoices" && (
                 <RecordList
                   empty="Invoices are created when a quote is accepted or checkout completes."
-                  items={data.invoices}
+                  items={data.invoices.filter((inv) => !recordFilter.trim() || `${inv.invoiceNumber} ${inv.clientName} ${inv.clientEmail} ${inv.status}`.toLowerCase().includes(recordFilter.toLowerCase()))}
                   render={(invoice) => (
                     <article className="admin-record" key={invoice.id}>
                       <div className="admin-record-head">
@@ -708,7 +798,7 @@ export function AdminPortal() {
               {activeTab === "payments" && (
                 <RecordList
                   empty="Payment attempts will appear here."
-                  items={data.payments}
+                  items={data.payments.filter((p) => !recordFilter.trim() || `${p.reference} ${p.provider} ${p.status} ${p.invoice?.clientEmail ?? ""}`.toLowerCase().includes(recordFilter.toLowerCase()))}
                   render={(payment) => (
                     <article className="admin-record" key={payment.id}>
                       <div className="admin-record-head">
@@ -718,9 +808,14 @@ export function AdminPortal() {
                       <h2>{money(payment.amount, payment.currency)} · {payment.provider}</h2>
                       <p>{payment.invoice?.invoiceNumber || payment.order?.orderNumber || "Invoice/order reference unavailable"} · {payment.invoice?.clientEmail || ""}</p>
                       {payment.proofUrl && <a className="admin-contact-link" href={payment.proofUrl} target="_blank" rel="noopener noreferrer">Open transfer proof ↗</a>}
-                      {payment.provider === "MANUAL" && !["SUCCESS", "REFUNDED"].includes(payment.status) && (
-                        <button type="button" className="admin-secondary-button" onClick={() => void verifyManualPayment(payment)} disabled={busy}>Confirm bank transfer</button>
-                      )}
+                      <div className="admin-record-actions">
+                        {payment.provider === "MANUAL" && !["SUCCESS", "REFUNDED"].includes(payment.status) && (
+                          <button type="button" className="admin-secondary-button" onClick={() => void verifyManualPayment(payment)} disabled={busy}>Confirm bank transfer</button>
+                        )}
+                        {payment.status === "SUCCESS" && (
+                          <button type="button" className="catalog-delete-button" onClick={() => void refundPayment(payment)} disabled={busy}>Refund payment</button>
+                        )}
+                      </div>
                     </article>
                   )}
                 />

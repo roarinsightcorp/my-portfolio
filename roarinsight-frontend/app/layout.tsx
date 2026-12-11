@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Script from "next/script";
+import { SiteChatbot } from "@/components/site-chatbot";
 import { SiteBrandBar } from "@/components/site-brand-bar";
 import "./globals.css";
 
@@ -110,8 +112,16 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <Script id="clarity-tracking" strategy="afterInteractive">
+          {`(function(c,l,a,r,i,t,y){
+                c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i+"?ref=bwt";
+                y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+            })(window, document, "clarity", "script", "zqt1sij4te");`}
+        </Script>
         <SiteBrandBar />
         {children}
+        <SiteChatbot />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

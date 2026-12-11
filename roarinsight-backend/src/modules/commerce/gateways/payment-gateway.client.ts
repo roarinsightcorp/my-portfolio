@@ -420,6 +420,133 @@ export class PaymentGatewayClient {
     };
   }
 
+  async verifyPaypalWebhookSignature(
+    headers: Record<string, string | string[] | undefined>,
+    webhookEvent: Record<string, unknown>,
+  ): Promise<boolean> {
+    const config = await this.providerSettings.getProvider(
+      PaymentProvider.PAYPAL,
+      false,
+    );
+    const webhookId =
+      config.configuration.webhookId ||
+      this.configService.get<string>('PAYPAL_WEBHOOK_ID') ||
+      '';
+    const header = (name: string) => {
+      const value = headers[name] ?? headers[name.toLowerCase()];
+      return Array.isArray(value) ? value[0] : value;
+    };
+    const transmissionId = header('paypal-transmission-id');
+    const transmissionTime = header('paypal-transmission-time');
+    const certUrl = header('paypal-cert-url');
+    const authAlgo = header('paypal-auth-algo');
+    const transmissionSig = header('paypal-transmission-sig');
+    if (
+      !webhookId ||
+      !transmissionId ||
+      !transmissionTime ||
+      !certUrl ||
+      !authAlgo ||
+      !transmissionSig
+    ) {
+      return false;
+    }
+
+    const accessToken = await this.paypalAccessToken(config);
+    const res = await fetch(
+      `${this.paypalApiUrl(config)}/v1/notifications/verify-webhook-signature`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          auth_algo: authAlgo,
+          cert_url: certUrl,
+          transmission_id: transmissionId,
+          transmission_sig: transmissionSig,
+          transmission_time: transmissionTime,
+          webhook_id: webhookId,
+          webhook_event: webhookEvent,
+        }),
+      },
+    );
+    if (!res.ok) return false;
+    const json = (await res.json()) as { verification_status?: string };
+    return json.verification_status === 'SUCCESS';
+  }
+
+  async executeGatewayRefund(input: {
+    provider: PaymentProvider;
+    reference: string;
+    providerTransactionId?: string | null;
+    amount: number;
+    currency: Currency;
+    reason?: string;
+  }) {
+    if (input.provider === PaymentProvider.MANUAL) {
+      return { refunded: true, providerRefundId: undefined };
+    }
+    const config = await this.providerSettings.getProvider(input.provider, false);
+    if (input.provider === PaymentProvider.PAYSTACK) {
+      const res = await fetch('https://api.paystack.co/refund', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${config.credentials.secretKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          transaction: input.providerTransactionId || input.reference,
+          amount: input.amount * 100,
+          currency: input.currency,
+          merchant_note: input.reason || 'Admin initiated refund',
+        }),
+      });
+      const json = (await res.json()) as { status?: boolean; message?: string; data?: { id?: number | string } };
+      if (!res.ok || !json.status) {
+        throw new BadRequestException(json.message ?? 'Paystack refund failed.');
+      }
+      return {
+        refunded: true,
+        providerRefundId: json.data?.id ? String(json.data.id) : undefined,
+      };
+    }
+
+    if (input.provider === PaymentProvider.PAYPAL) {
+      if (!input.providerTransactionId) {
+        throw new BadRequestException('PayPal capture ID is missing for this payment.');
+      }
+      const accessToken = await this.paypalAccessToken(config);
+      const res = await fetch(
+        `${this.paypalApiUrl(config)}/v2/payments/captures/${encodeURIComponent(input.providerTransactionId)}/refund`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            amount: {
+              value: input.amount.toFixed(2),
+              currency_code: input.currency,
+            },
+            note_to_payer: input.reason || 'RoarInsight refund',
+          }),
+        },
+      );
+      const json = (await res.json()) as { id?: string; status?: string; message?: string };
+      if (!res.ok || !['COMPLETED', 'PENDING'].includes(json.status ?? '')) {
+        throw new BadRequestException(json.message ?? 'PayPal refund failed.');
+      }
+      return { refunded: true, providerRefundId: json.id };
+    }
+
+    throw new BadRequestException(
+      `Direct API refunds are not automated for ${input.provider}; process in the provider dashboard and record a manual refund.`,
+    );
+  }
+
   private async paypalAccessToken(config: LoadedPaymentProvider) {
     const credentials = config.credentials;
     const authorization = Buffer.from(

@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import {
@@ -12,17 +13,22 @@ import {
 } from '../../../generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import {
+  CreateAssignmentDto,
   CreateCourseDto,
   CreateLessonDto,
   CreateManagedCourseDto,
   CreateModuleDto,
+  CreateQuizDto,
   GradeSubmissionDto,
   SubmitAssignmentDto,
   SubmitQuizAttemptDto,
   UpdateInstructorCourseDto,
+  UpdateLessonDto,
   UpdateManagedCourseDto,
+  UpdateModuleDto,
 } from './dto/learning.dto';
 import { CloudflareStreamService } from '../media/cloudflare-stream.service';
+import { NotificationsService } from '../operations/notifications.service';
 import { AuthenticatedUser } from '../identity/interfaces/authenticated-user.interface';
 import { RoleName } from '../../common/constants/roles';
 
@@ -31,6 +37,7 @@ export class LearningService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly stream: CloudflareStreamService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   async listCourses(track?: string) {
@@ -128,7 +135,7 @@ export class LearningService {
   }
 
   async listInstructorCourses(instructorId: string) {
-    return this.prisma.course.findMany({
+    const courses = await this.prisma.course.findMany({
       where: { instructorId, deletedAt: null },
       orderBy: { updatedAt: 'desc' },
       include: {
@@ -142,6 +149,8 @@ export class LearningService {
                 title: true,
                 slug: true,
                 contentType: true,
+                content: true,
+                streamVideoUid: true,
                 durationMinutes: true,
                 isFreePreview: true,
                 sortOrder: true,
@@ -149,11 +158,39 @@ export class LearningService {
             },
           },
         },
+        quizzes: {
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true,
+            title: true,
+            passingScore: true,
+            _count: { select: { questions: true } },
+          },
+        },
+        assignments: {
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true,
+            title: true,
+            maxScore: true,
+            dueDate: true,
+          },
+        },
         _count: {
           select: { modules: true, enrollments: true, quizzes: true, assignments: true },
         },
       },
     });
+    return courses.map((course) => ({
+      ...course,
+      modules: course.modules.map((mod) => ({
+        ...mod,
+        lessons: mod.lessons.map(({ streamVideoUid, ...lesson }) => ({
+          ...lesson,
+          hasVideo: Boolean(streamVideoUid),
+        })),
+      })),
+    }));
   }
 
   async listInstructorSubmissions(instructorId: string) {
@@ -346,6 +383,130 @@ export class LearningService {
     });
   }
 
+  async updateModule(
+    moduleId: string,
+    actor: AuthenticatedUser,
+    dto: UpdateModuleDto,
+  ) {
+    const module = await this.prisma.courseModule.findUnique({
+      where: { id: moduleId },
+      select: { course: { select: { instructorId: true } } },
+    });
+    if (!module) {
+      throw new NotFoundException('Course module not found.');
+    }
+    this.assertCanManageCourse(actor, module.course.instructorId);
+    return this.prisma.courseModule.update({
+      where: { id: moduleId },
+      data: dto,
+    });
+  }
+
+  async deleteModule(moduleId: string, actor: AuthenticatedUser) {
+    const module = await this.prisma.courseModule.findUnique({
+      where: { id: moduleId },
+      select: { course: { select: { instructorId: true } } },
+    });
+    if (!module) {
+      throw new NotFoundException('Course module not found.');
+    }
+    this.assertCanManageCourse(actor, module.course.instructorId);
+    return this.prisma.courseModule.delete({ where: { id: moduleId } });
+  }
+
+  async updateLesson(
+    lessonId: string,
+    actor: AuthenticatedUser,
+    dto: UpdateLessonDto,
+  ) {
+    const lesson = await this.prisma.lesson.findUnique({
+      where: { id: lessonId },
+      select: { module: { select: { course: { select: { instructorId: true } } } } },
+    });
+    if (!lesson) {
+      throw new NotFoundException('Lesson not found.');
+    }
+    this.assertCanManageCourse(actor, lesson.module.course.instructorId);
+    return this.prisma.lesson.update({
+      where: { id: lessonId },
+      data: dto,
+    });
+  }
+
+  async deleteLesson(lessonId: string, actor: AuthenticatedUser) {
+    const lesson = await this.prisma.lesson.findUnique({
+      where: { id: lessonId },
+      select: { module: { select: { course: { select: { instructorId: true } } } } },
+    });
+    if (!lesson) {
+      throw new NotFoundException('Lesson not found.');
+    }
+    this.assertCanManageCourse(actor, lesson.module.course.instructorId);
+    return this.prisma.lesson.delete({ where: { id: lessonId } });
+  }
+
+  async createQuiz(
+    courseId: string,
+    actor: AuthenticatedUser,
+    dto: CreateQuizDto,
+  ) {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      select: { instructorId: true },
+    });
+    if (!course) {
+      throw new NotFoundException('Course not found.');
+    }
+    this.assertCanManageCourse(actor, course.instructorId);
+    if (!dto.questions.length) {
+      throw new BadRequestException('A quiz must include at least one question.');
+    }
+
+    return this.prisma.quiz.create({
+      data: {
+        courseId,
+        title: dto.title,
+        description: dto.description,
+        passingScore: dto.passingScore ?? 70,
+        questions: {
+          create: dto.questions.map((question, index) => ({
+            prompt: question.prompt,
+            options: question.options,
+            correctAnswer: question.correctAnswer,
+            explanation: question.explanation,
+            sortOrder: index + 1,
+          })),
+        },
+      },
+      include: { questions: { orderBy: { sortOrder: 'asc' } } },
+    });
+  }
+
+  async createAssignment(
+    courseId: string,
+    actor: AuthenticatedUser,
+    dto: CreateAssignmentDto,
+  ) {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      select: { instructorId: true },
+    });
+    if (!course) {
+      throw new NotFoundException('Course not found.');
+    }
+    this.assertCanManageCourse(actor, course.instructorId);
+
+    return this.prisma.assignment.create({
+      data: {
+        courseId,
+        title: dto.title,
+        instructions: dto.instructions,
+        maxScore: dto.maxScore ?? 100,
+        dueDate: dto.dueDate ? new Date(dto.dueDate) : undefined,
+      },
+    });
+  }
+
   async enrollInFreeCourse(userId: string, courseId: string) {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
@@ -406,6 +567,34 @@ export class LearningService {
                     durationMinutes: true,
                     sortOrder: true,
                   },
+                },
+              },
+            },
+            quizzes: {
+              orderBy: { createdAt: 'asc' },
+              include: {
+                questions: {
+                  orderBy: { sortOrder: 'asc' },
+                  select: {
+                    id: true,
+                    prompt: true,
+                    options: true,
+                    sortOrder: true,
+                  },
+                },
+                attempts: {
+                  where: { userId },
+                  orderBy: { submittedAt: 'desc' },
+                  take: 5,
+                },
+              },
+            },
+            assignments: {
+              orderBy: { createdAt: 'asc' },
+              include: {
+                submissions: {
+                  where: { studentId: userId },
+                  take: 1,
                 },
               },
             },
@@ -562,6 +751,14 @@ export class LearningService {
           enrollmentId: enrollment.id,
         },
       });
+      await this.notifications
+        ?.send({
+          userId,
+          type: 'CERTIFICATE_ISSUED',
+          title: 'Course certificate issued',
+          body: 'You completed 100% of your course. Your certificate is ready to view and verify.',
+        })
+        .catch(() => undefined);
     }
 
     return { enrollment: updated, certificate };
@@ -591,7 +788,7 @@ export class LearningService {
       totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 100;
     const passed = score >= quiz.passingScore;
 
-    return this.prisma.quizAttempt.create({
+    const attempt = await this.prisma.quizAttempt.create({
       data: {
         quizId,
         userId,
@@ -600,6 +797,15 @@ export class LearningService {
         passed,
       },
     });
+    return {
+      ...attempt,
+      breakdown: quiz.questions.map((q) => ({
+        questionId: q.id,
+        isCorrect: dto.answers[q.id] === q.correctAnswer,
+        correctAnswer: q.correctAnswer,
+        explanation: q.explanation ?? null,
+      })),
+    };
   }
 
   async submitAssignment(
@@ -667,7 +873,7 @@ export class LearningService {
       throw new BadRequestException('The score cannot exceed the assignment maximum.');
     }
 
-    return this.prisma.assignmentSubmission.update({
+    const updated = await this.prisma.assignmentSubmission.update({
       where: { id: submissionId },
       data: {
         score: dto.score,
@@ -677,6 +883,15 @@ export class LearningService {
         gradedAt: new Date(),
       },
     });
+    await this.notifications
+      ?.send({
+        userId: submission.studentId,
+        type: 'ASSIGNMENT_GRADED',
+        title: 'Assignment graded',
+        body: `Your submission was graded (${dto.score}/${submission.assignment.maxScore}).`,
+      })
+      .catch(() => undefined);
+    return updated;
   }
 
   async verifyCertificate(code: string) {

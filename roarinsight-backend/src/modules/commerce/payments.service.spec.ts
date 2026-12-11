@@ -42,7 +42,7 @@ describe('PaymentsService', () => {
     $transaction: jest.Mock;
   };
   let transaction: {
-    payment: { updateMany: jest.Mock; findUniqueOrThrow: jest.Mock };
+    payment: { update: jest.Mock; updateMany: jest.Mock; findUniqueOrThrow: jest.Mock };
     invoice: { findUnique: jest.Mock; update: jest.Mock };
     order: { update: jest.Mock };
     enrollment: { upsert: jest.Mock };
@@ -66,6 +66,7 @@ describe('PaymentsService', () => {
 
     transaction = {
       payment: {
+        update: jest.fn(async ({ data }) => ({ ...payment, ...data })),
         updateMany: jest.fn(async () => {
           if (
             paymentStatus === PaymentStatus.SUCCESS ||
@@ -500,6 +501,38 @@ describe('PaymentsService', () => {
     expect(prisma.payment.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: PaymentStatus.FAILED }),
+      }),
+    );
+  });
+
+  it('refunds a succeeded payment and resets invoice/order ledger', async () => {
+    prisma.payment.findUnique.mockResolvedValue({
+      ...payment,
+      status: PaymentStatus.SUCCESS,
+    });
+    transaction.payment.findUniqueOrThrow.mockResolvedValue({
+      ...payment,
+      status: PaymentStatus.SUCCESS,
+      metadata: {},
+    });
+    transaction.invoice.findUnique.mockResolvedValue({
+      ...invoice,
+      amountPaid: 12500,
+    });
+
+    const refunded = await service.refundPayment(payment.id, 'admin-1', {
+      reason: 'Duplicate payment',
+    });
+
+    expect(refunded.status).toBe(PaymentStatus.REFUNDED);
+    expect(transaction.invoice.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ amountPaid: 0 }),
+      }),
+    );
+    expect(transaction.order.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ paymentStatus: PaymentStatus.REFUNDED }),
       }),
     );
   });

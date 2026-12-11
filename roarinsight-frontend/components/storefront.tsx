@@ -257,6 +257,12 @@ export function CartPage() {
   const [cart, setCart] = useState<Cart | null>(null);
   const [currency, setCurrency] = useState<Currency>("NGN");
   const [couponCode, setCouponCode] = useState("");
+  const [couponPreview, setCouponPreview] = useState<{
+    couponCode: string;
+    discount: number;
+    total: number;
+  } | null>(null);
+  const [couponError, setCouponError] = useState("");
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -289,6 +295,33 @@ export function CartPage() {
     () => (cart?.items ?? []).reduce((sum, item) => sum + price(item.product, currency) * item.quantity, 0),
     [cart, currency],
   );
+
+  async function previewCoupon() {
+    if (!couponCode.trim()) {
+      setCouponPreview(null);
+      setCouponError("");
+      return;
+    }
+    setCouponError("");
+    try {
+      const result = await customerRequest<{
+        couponCode: string;
+        discount: number;
+        total: number;
+      }>("commerce/cart/validate-coupon", {
+        method: "POST",
+        body: JSON.stringify({ couponCode: couponCode.trim(), currency }),
+      });
+      setCouponPreview(result);
+    } catch (requestError) {
+      setCouponPreview(null);
+      setCouponError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Coupon could not be applied.",
+      );
+    }
+  }
 
   async function remove(productId: string) {
     setBusy(true);
@@ -375,11 +408,36 @@ export function CartPage() {
             <p className="commerce-eyebrow">ORDER TOTAL</p>
             <div className="commerce-currency" aria-label="Checkout currency">
               {(["NGN", "USD"] as Currency[]).map((value) => (
-                <button type="button" key={value} className={currency === value ? "selected" : ""} onClick={() => setCurrency(value)}>{value}</button>
+                <button type="button" key={value} className={currency === value ? "selected" : ""} onClick={() => { setCurrency(value); setCouponPreview(null); }}>{value}</button>
               ))}
             </div>
             <div className="commerce-total"><span>Subtotal estimate</span><strong>{formatPrice(total, currency)}</strong></div>
-            <label>Coupon code<input value={couponCode} onChange={(event) => setCouponCode(event.target.value)} /></label>
+            <label>
+              Coupon code
+              <div style={{ display: "flex", gap: 8 }}>
+                <input
+                  value={couponCode}
+                  onChange={(event) => {
+                    setCouponCode(event.target.value);
+                    setCouponPreview(null);
+                  }}
+                />
+                <button
+                  type="button"
+                  className="admin-secondary-button"
+                  onClick={() => void previewCoupon()}
+                  disabled={busy || !couponCode.trim()}
+                >
+                  Apply
+                </button>
+              </div>
+            </label>
+            {couponError && <p className="commerce-error" role="alert">{couponError}</p>}
+            {couponPreview && (
+              <div className="commerce-message" role="status">
+                Code <strong>{couponPreview.couponCode}</strong> applied: −{formatPrice(couponPreview.discount, currency)} · Net total {formatPrice(couponPreview.total, currency)}
+              </div>
+            )}
             <label>Order note <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} /></label>
             <button className="commerce-button" type="submit" disabled={busy}>{busy ? "Preparing checkout…" : "Continue to secure payment"}</button>
             <small>Final total and any discount are confirmed by the API before payment.</small>

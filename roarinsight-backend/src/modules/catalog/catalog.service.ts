@@ -8,8 +8,11 @@ import { PrismaService } from '../../database/prisma.service';
 import {
   CreateCatalogFeatureDto,
   CreateProfessionalServiceDto,
+  CreateSolutionTemplateDto,
   EstimateConfigurationDto,
+  UpdateCatalogFeatureDto,
   UpdateProfessionalServiceDto,
+  UpdateSolutionTemplateDto,
 } from './dto/catalog.dto';
 
 export interface PricedQuoteLine {
@@ -274,6 +277,76 @@ export class CatalogService {
         includes: dto.includes,
         description: dto.description,
       },
+    });
+  }
+
+  async listManagedFeatures() {
+    const [categories, features] = await Promise.all([
+      this.prisma.featureCategory.findMany({ orderBy: { sortOrder: 'asc' } }),
+      this.prisma.catalogFeature.findMany({
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        include: { category: { select: { id: true, name: true, slug: true } } },
+      }),
+    ]);
+    return { categories, features };
+  }
+
+  async updateFeature(id: string, dto: UpdateCatalogFeatureDto) {
+    const existing = await this.prisma.catalogFeature.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Feature not found.');
+    return this.prisma.catalogFeature.update({ where: { id }, data: dto });
+  }
+
+  async deleteFeature(id: string) {
+    const existing = await this.prisma.catalogFeature.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Feature not found.');
+    return this.prisma.catalogFeature.update({
+      where: { id },
+      data: { isActive: false },
+    });
+  }
+
+  async listManagedSolutions() {
+    return this.prisma.solutionTemplate.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      include: {
+        packages: { orderBy: { sortOrder: 'asc' } },
+        addons: { orderBy: { sortOrder: 'asc' } },
+      },
+    });
+  }
+
+  async createManagedSolution(dto: CreateSolutionTemplateDto) {
+    return this.prisma.solutionTemplate.create({
+      data: {
+        code: dto.code,
+        slug: dto.slug,
+        name: dto.name,
+        tagline: dto.tagline,
+        description: dto.description,
+        coreFeatures: dto.coreFeatures,
+        notes: dto.notes,
+        isActive: dto.isActive ?? true,
+        sortOrder: dto.sortOrder ?? 0,
+      },
+    });
+  }
+
+  async updateManagedSolution(id: string, dto: UpdateSolutionTemplateDto) {
+    const existing = await this.prisma.solutionTemplate.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Solution template not found.');
+    return this.prisma.solutionTemplate.update({
+      where: { id },
+      data: dto,
+    });
+  }
+
+  async deleteManagedSolution(id: string) {
+    const existing = await this.prisma.solutionTemplate.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Solution template not found.');
+    return this.prisma.solutionTemplate.update({
+      where: { id },
+      data: { isActive: false },
     });
   }
 }

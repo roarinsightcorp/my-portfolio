@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -20,9 +21,12 @@ import {
 } from '../../common/dto/pagination-query.dto';
 import { PrismaService } from '../../database/prisma.service';
 import { EmailService } from '../identity/services/email.service';
+import { AuditService } from '../operations/audit.service';
+import { NotificationsService } from '../operations/notifications.service';
 import {
   AdminPaymentQueryDto,
   InitializePaymentDto,
+  RefundPaymentDto,
 } from './dto/commerce.dto';
 import { PaymentGatewayClient } from './gateways/payment-gateway.client';
 
@@ -99,6 +103,8 @@ export class PaymentsService {
     private readonly gatewayClient: PaymentGatewayClient,
     private readonly configService: ConfigService,
     private readonly emailService: EmailService,
+    @Optional() private readonly notifications?: NotificationsService,
+    @Optional() private readonly auditService?: AuditService,
   ) {}
 
   async listPayments(query: AdminPaymentQueryDto) {
@@ -588,6 +594,7 @@ export class PaymentsService {
     payload: Record<string, unknown>,
     rawBody: string,
     signature?: string,
+    headers?: Record<string, string | string[] | undefined>,
   ) {
     if (provider === PaymentProvider.PAYSTACK) {
       if (!(await this.gatewayClient.verifyPaystackSignature(rawBody, signature))) {
@@ -663,7 +670,202 @@ export class PaymentsService {
       return { received: true };
     }
 
+    if (provider === PaymentProvider.PAYPAL) {
+      if (
+        !(await this.gatewayClient.verifyPaypalWebhookSignature(
+          headers ?? {},
+          payload,
+        ))
+      ) {
+        throw new UnauthorizedException('Invalid PayPal webhook signature.');
+      }
+      const eventType = payload.event_type as string | undefined;
+      const resource = payload.resource as
+        | {
+            id?: string;
+            custom_id?: string;
+            supplementary_data?: { related_ids?: { order_id?: string } };
+          }
+        | undefined;
+      const reference = resource?.custom_id;
+      const captureId = resource?.id;
+      const orderId = resource?.supplementary_data?.related_ids?.order_id;
+      const payment = reference
+        ? await this.prisma.payment.findUnique({ where: { reference } })
+        : orderId || captureId
+          ? await this.prisma.payment.findFirst({
+              where: {
+                provider: PaymentProvider.PAYPAL,
+                providerTransactionId: { in: [orderId, captureId].filter(Boolean) as string[] },
+              },
+            })
+          : null;
+
+      if (payment) {
+        if (
+          eventType === 'PAYMENT.CAPTURE.COMPLETED' &&
+          payment.status !== PaymentStatus.SUCCESS
+        ) {
+          await this.settleSuccessfulPayment(payment.id, captureId, 'PAYPAL');
+        } else if (
+          eventType === 'PAYMENT.CAPTURE.DENIED' &&
+          payment.status !== PaymentStatus.SUCCESS
+        ) {
+          await this.prisma.payment.update({
+            where: { id: payment.id },
+            data: { status: PaymentStatus.FAILED, metadata: payload as object },
+          });
+        } else if (
+          eventType === 'PAYMENT.CAPTURE.REFUNDED' &&
+          payment.status === PaymentStatus.SUCCESS
+        ) {
+          await this.applyRefundRecord(
+            payment.id,
+            null,
+            payment.amount,
+            'Refunded via PayPal webhook',
+            captureId,
+          );
+        }
+      }
+      return { received: true };
+    }
+
     throw new BadRequestException('Unsupported webhook provider.');
+  }
+
+  async refundPayment(
+    paymentId: string,
+    adminId: string,
+    dto: RefundPaymentDto,
+  ) {
+    const payment = await this.prisma.payment.findUnique({
+      where: { id: paymentId },
+    });
+    if (!payment) {
+      throw new NotFoundException('Payment not found.');
+    }
+    if (payment.status !== PaymentStatus.SUCCESS) {
+      throw new BadRequestException(
+        'Only succeeded payments can be refunded.',
+      );
+    }
+    const refundAmount = dto.amount ?? payment.amount;
+    if (refundAmount <= 0 || refundAmount > payment.amount) {
+      throw new BadRequestException(
+        `Refund amount must be between 1 and ${payment.amount}.`,
+      );
+    }
+
+    let providerRefundId: string | undefined;
+    if (dto.dispatchToGateway) {
+      const gatewayResult = await this.gatewayClient.executeGatewayRefund({
+        provider: payment.provider,
+        reference: payment.reference,
+        providerTransactionId: payment.providerTransactionId,
+        amount: refundAmount,
+        currency: payment.currency,
+        reason: dto.reason,
+      });
+      providerRefundId = gatewayResult.providerRefundId;
+    }
+
+    const updated = await this.applyRefundRecord(
+      payment.id,
+      adminId,
+      refundAmount,
+      dto.reason,
+      providerRefundId,
+    );
+    await this.auditService
+      ?.record({
+        userId: adminId,
+        action: 'PAYMENT_REFUNDED',
+        entity: 'Payment',
+        entityId: payment.id,
+        newValue: {
+          amount: refundAmount,
+          reason: dto.reason ?? null,
+          providerRefundId: providerRefundId ?? null,
+        },
+      })
+      .catch(() => undefined);
+    if (payment.userId) {
+      await this.notifications
+        ?.send({
+          userId: payment.userId,
+          type: 'PAYMENT_REFUNDED',
+          title: 'Payment refunded',
+          body: `Your payment (${payment.reference}) was refunded (${refundAmount} ${payment.currency}).`,
+        })
+        .catch(() => undefined);
+    }
+    return updated;
+  }
+
+  private async applyRefundRecord(
+    paymentId: string,
+    adminId: string | null,
+    refundAmount: number,
+    reason?: string,
+    providerRefundId?: string,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const payment = await tx.payment.findUniqueOrThrow({
+        where: { id: paymentId },
+      });
+      const existingMeta =
+        payment.metadata && typeof payment.metadata === 'object' && !Array.isArray(payment.metadata)
+          ? (payment.metadata as Record<string, unknown>)
+          : {};
+      const updatedPayment = await tx.payment.update({
+        where: { id: paymentId },
+        data: {
+          status: PaymentStatus.REFUNDED,
+          verifiedById: adminId ?? payment.verifiedById,
+          metadata: {
+            ...existingMeta,
+            refund: {
+              amount: refundAmount,
+              reason: reason ?? null,
+              providerRefundId: providerRefundId ?? null,
+              refundedAt: new Date().toISOString(),
+            },
+          },
+        },
+      });
+
+      if (payment.invoiceId) {
+        const invoice = await tx.invoice.findUnique({
+          where: { id: payment.invoiceId },
+        });
+        if (invoice) {
+          const nextPaid = Math.max(0, invoice.amountPaid - refundAmount);
+          await tx.invoice.update({
+            where: { id: invoice.id },
+            data: {
+              amountPaid: nextPaid,
+              status:
+                nextPaid === 0
+                  ? InvoiceStatus.CANCELLED
+                  : InvoiceStatus.PARTIALLY_PAID,
+            },
+          });
+        }
+      }
+
+      if (payment.orderId) {
+        await tx.order.update({
+          where: { id: payment.orderId },
+          data: {
+            paymentStatus: PaymentStatus.REFUNDED,
+            orderStatus: OrderStatus.REFUNDED,
+          },
+        });
+      }
+
+      return updatedPayment;
+    });
   }
 
   private async settleSuccessfulPayment(

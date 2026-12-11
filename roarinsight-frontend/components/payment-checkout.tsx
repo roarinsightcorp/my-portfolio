@@ -290,7 +290,12 @@ export function PaymentCheckout({ token }: { token: string }) {
                   : `Pay ${formatPrice(Number.isInteger(enteredPaymentAmount) ? enteredPaymentAmount : 0, invoice.currency)} securely`}
               </button>
             ) : (
-              <p className="payment-success">{invoice.status === "PAID" ? "This invoice is fully paid." : "This invoice is not payable."}</p>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                <p className="payment-success">{invoice.status === "PAID" ? "This invoice is fully paid." : "This invoice is not payable."}</p>
+                <button type="button" className="admin-secondary-button" onClick={() => window.print()}>
+                  Print / PDF receipt
+                </button>
+              </div>
             )}
             <p className="payment-note">PayTrain tracks your invoice and plan. Each installment is paid securely through the payment provider you select; RoarInsightCorp does not store your card details.</p>
           </>

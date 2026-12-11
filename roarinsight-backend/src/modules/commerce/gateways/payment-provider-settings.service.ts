@@ -62,7 +62,7 @@ const PROVIDER_DEFINITIONS: {
       { key: 'clientId', label: 'Client ID' },
       { key: 'clientSecret', label: 'Client secret' },
     ],
-    configurationFields: ['mode'],
+    configurationFields: ['mode', 'webhookId'],
   },
 ];
 
@@ -314,6 +314,7 @@ export class PaymentProviderSettingsService {
         credentials.clientId = this.configService.get<string>('PAYPAL_CLIENT_ID') ?? '';
         credentials.clientSecret = this.configService.get<string>('PAYPAL_CLIENT_SECRET') ?? '';
         configuration.mode = this.configService.get<string>('PAYPAL_MODE') ?? 'live';
+        configuration.webhookId = this.configService.get<string>('PAYPAL_WEBHOOK_ID') ?? '';
         break;
       case PaymentProvider.MANUAL:
         break;

@@ -15,6 +15,7 @@ import {
   CreateProjectDto,
   CreateServiceOfferingDto,
   UpdateArticleDto,
+  UpdateProjectDto,
   UpdateServiceOfferingDto,
 } from './dto/content.dto';
 
@@ -94,6 +95,12 @@ export class ContentService {
     return project;
   }
 
+  async listManagedProjects() {
+    return this.prisma.projectShowcase.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
+    });
+  }
+
   async createProject(dto: CreateProjectDto) {
     return this.prisma.projectShowcase.create({
       data: {
@@ -108,8 +115,36 @@ export class ContentService {
         architecture: dto.architecture,
         stack: dto.stack,
         featured: dto.featured ?? false,
+        published: dto.published ?? true,
+        sortOrder: dto.sortOrder ?? 0,
         year: dto.year,
       },
+    });
+  }
+
+  async updateProject(id: string, dto: UpdateProjectDto) {
+    const project = await this.prisma.projectShowcase.findUnique({ where: { id } });
+    if (!project) {
+      throw new NotFoundException('Project not found.');
+    }
+    return this.prisma.projectShowcase.update({
+      where: { id },
+      data: dto,
+    });
+  }
+
+  async deleteProject(id: string) {
+    const project = await this.prisma.projectShowcase.findUnique({ where: { id } });
+    if (!project) {
+      throw new NotFoundException('Project not found.');
+    }
+    return this.prisma.projectShowcase.delete({ where: { id } });
+  }
+
+  async listCategories() {
+    return this.prisma.category.findMany({
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, slug: true, description: true },
     });
   }
 

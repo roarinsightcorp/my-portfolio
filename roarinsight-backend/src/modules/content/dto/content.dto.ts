@@ -65,12 +65,25 @@ export class CreateProjectDto {
   @IsBoolean()
   featured?: boolean;
 
+  @ApiPropertyOptional({ default: true })
+  @IsOptional()
+  @IsBoolean()
+  published?: boolean;
+
+  @ApiPropertyOptional({ default: 0 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  sortOrder?: number;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsInt()
   @Min(2000)
   year?: number;
 }
+
+export class UpdateProjectDto extends PartialType(CreateProjectDto) {}
 
 export class CreateArticleDto {
   @ApiProperty()

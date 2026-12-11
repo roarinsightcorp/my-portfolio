@@ -8,6 +8,7 @@ const REFRESH_COOKIE = "roar_customer_refresh";
 const ACCESS_COOKIE_MAX_AGE = 15 * 60;
 const REFRESH_COOKIE_MAX_AGE = 7 * 24 * 60 * 60;
 const MAX_BODY_LENGTH = 16_384;
+const MAX_CONTENT_BODY_LENGTH = 262_144;
 
 type TokenPair = {
   accessToken: string;
@@ -464,6 +465,7 @@ function isAllowedCommerceRoute(method: string, route: string): boolean {
         "commerce/invoices/mine",
         "commerce/products/files/mine",
         "commerce/cart",
+        "commerce/subscriptions/mine",
       ].includes(route) ||
       /^commerce\/products\/files\/[A-Za-z0-9_-]+\/download$/.test(route) ||
       /^commerce\/invoices\/[A-Za-z0-9_-]+$/.test(route)
@@ -472,11 +474,14 @@ function isAllowedCommerceRoute(method: string, route: string): boolean {
   if (method === "POST") {
     return (
       route === "commerce/cart/items" ||
+      route === "commerce/cart/validate-coupon" ||
       route === "commerce/checkout" ||
       route === "commerce/payments/initialize" ||
+      route === "commerce/subscriptions" ||
       /^commerce\/courses\/[A-Za-z0-9_-]+\/order$/.test(route) ||
       /^commerce\/payments\/verify\/[A-Za-z0-9_-]+$/.test(route) ||
-      /^commerce\/quotes\/[A-Za-z0-9_-]+\/accept$/.test(route)
+      /^commerce\/quotes\/[A-Za-z0-9_-]+\/accept$/.test(route) ||
+      /^commerce\/subscriptions\/[A-Za-z0-9_-]+\/cancel$/.test(route)
     );
   }
   return (
@@ -485,25 +490,92 @@ function isAllowedCommerceRoute(method: string, route: string): boolean {
   );
 }
 
+function isAllowedLearningRoute(method: string, route: string): boolean {
+  if (method === "GET") {
+    return (
+      route === "learning/enrollments/mine" ||
+      route === "learning/instructor/courses" ||
+      route === "learning/instructor/submissions" ||
+      /^learning\/enrollments\/[A-Za-z0-9_-]+$/.test(route) ||
+      /^learning\/lessons\/[A-Za-z0-9_-]+\/video-token$/.test(route)
+    );
+  }
+  if (method === "POST") {
+    return (
+      route === "learning/courses" ||
+      /^learning\/courses\/[A-Za-z0-9_-]+\/enroll$/.test(route) ||
+      /^learning\/courses\/[A-Za-z0-9_-]+\/modules$/.test(route) ||
+      /^learning\/courses\/[A-Za-z0-9_-]+\/quizzes$/.test(route) ||
+      /^learning\/courses\/[A-Za-z0-9_-]+\/assignments$/.test(route) ||
+      /^learning\/modules\/[A-Za-z0-9_-]+\/lessons$/.test(route) ||
+      /^learning\/lessons\/[A-Za-z0-9_-]+\/complete$/.test(route) ||
+      /^learning\/lessons\/[A-Za-z0-9_-]+\/video\/upload-url$/.test(route) ||
+      /^learning\/quizzes\/[A-Za-z0-9_-]+\/attempt$/.test(route) ||
+      /^learning\/assignments\/[A-Za-z0-9_-]+\/submit$/.test(route)
+    );
+  }
+  if (method === "PATCH") {
+    return (
+      /^learning\/instructor\/courses\/[A-Za-z0-9_-]+$/.test(route) ||
+      /^learning\/modules\/[A-Za-z0-9_-]+$/.test(route) ||
+      /^learning\/lessons\/[A-Za-z0-9_-]+$/.test(route) ||
+      /^learning\/submissions\/[A-Za-z0-9_-]+\/grade$/.test(route)
+    );
+  }
+  if (method === "DELETE") {
+    return (
+      /^learning\/modules\/[A-Za-z0-9_-]+$/.test(route) ||
+      /^learning\/lessons\/[A-Za-z0-9_-]+$/.test(route)
+    );
+  }
+  return false;
+}
+
+function isAllowedContentRoute(method: string, route: string): boolean {
+  if (method === "GET") {
+    return route === "content/author/articles" || route === "content/categories";
+  }
+  if (method === "POST") {
+    return (
+      route === "content/articles" ||
+      /^content\/articles\/[A-Za-z0-9_-]+\/comments$/.test(route)
+    );
+  }
+  if (method === "PATCH") {
+    return /^content\/author\/articles\/[A-Za-z0-9_-]+$/.test(route);
+  }
+  if (method === "DELETE") {
+    return /^content\/author\/articles\/[A-Za-z0-9_-]+$/.test(route);
+  }
+  return false;
+}
+
 function isAllowedProtectedRoute(method: string, route: string): boolean {
   if (route.startsWith("commerce/")) {
     return isAllowedCommerceRoute(method, route);
   }
+  if (route.startsWith("learning/")) {
+    return isAllowedLearningRoute(method, route);
+  }
+  if (route.startsWith("content/")) {
+    return isAllowedContentRoute(method, route);
+  }
   if (method === "GET") {
     return (
       route === "users/me" ||
-      route === "learning/enrollments/mine" ||
-      /^learning\/enrollments\/[A-Za-z0-9_-]+$/.test(route)
+      route === "users/me/sessions" ||
+      route === "operations/notifications"
     );
   }
   if (method === "PATCH") {
-    return route === "users/me/profile";
-  }
-  if (method === "POST") {
     return (
-      /^learning\/courses\/[A-Za-z0-9_-]+\/enroll$/.test(route) ||
-      /^learning\/lessons\/[A-Za-z0-9_-]+\/complete$/.test(route)
+      route === "users/me/profile" ||
+      route === "users/me/avatar" ||
+      /^operations\/notifications\/[A-Za-z0-9_-]+\/read$/.test(route)
     );
+  }
+  if (method === "DELETE") {
+    return /^users\/me\/sessions\/[A-Za-z0-9_-]+$/.test(route);
   }
   return false;
 }
@@ -520,10 +592,14 @@ async function protectedProxy(
     return jsonResponse({ message: "Forbidden." }, 403);
   }
 
+  const maxBodyLength =
+    route.startsWith("content/") || route.startsWith("learning/")
+      ? MAX_CONTENT_BODY_LENGTH
+      : MAX_BODY_LENGTH;
   const body = method === "GET" || method === "DELETE"
     ? undefined
     : await request.text();
-  if (body && body.length > MAX_BODY_LENGTH) {
+  if (body && body.length > maxBodyLength) {
     return jsonResponse({ message: "Request is too large." }, 413);
   }
   if (body) {
@@ -606,7 +682,9 @@ async function handle(
   if (
     route.startsWith("commerce/") ||
     route.startsWith("users/") ||
-    route.startsWith("learning/")
+    route.startsWith("learning/") ||
+    route.startsWith("content/") ||
+    route.startsWith("operations/")
   ) {
     return protectedProxy(request, route);
   }
@@ -618,6 +696,37 @@ async function handle(
   }
   if (route === "logout" && request.method === "POST") {
     return logout(request);
+  }
+  if (route === "logout-all" && request.method === "POST") {
+    if (!sameOrigin(request)) {
+      return jsonResponse({ message: "Forbidden." }, 403);
+    }
+    const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
+    const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
+    if (accessToken) {
+      try {
+        const upstream = await fetch(`${API_BASE}/auth/logout-all`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${accessToken}` },
+          cache: "no-store",
+        });
+        if (upstream.status === 401 && refreshToken) {
+          const rotatedTokens = await refreshTokens(refreshToken);
+          if (rotatedTokens) {
+            await fetch(`${API_BASE}/auth/logout-all`, {
+              method: "POST",
+              headers: { Authorization: `Bearer ${rotatedTokens.accessToken}` },
+              cache: "no-store",
+            });
+          }
+        }
+      } catch {
+        // Always clear local cookies even if upstream fails.
+      }
+    }
+    return clearAuthCookies(
+      jsonResponse({ message: "Signed out from all sessions." }),
+    );
   }
   if (route === "change-password" && request.method === "PATCH") {
     return changePassword(request);

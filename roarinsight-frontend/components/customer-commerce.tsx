@@ -54,13 +54,27 @@ type InvoiceDetail = Invoice & {
   order?: { orderNumber: string; items: { title: string; quantity: number; total: number }[] } | null;
 };
 
-type CommerceTab = "quotes" | "orders" | "invoices" | "payments";
+type SubscriptionRecord = {
+  id: string;
+  planName: string;
+  planSlug: string;
+  currency: Currency;
+  monthlyAmount: number;
+  provider: string;
+  status: string;
+  currentPeriodStart: string;
+  currentPeriodEnd: string;
+  cancelledAt?: string | null;
+};
+
+type CommerceTab = "quotes" | "orders" | "invoices" | "payments" | "subscriptions";
 
 const tabs: { id: CommerceTab; label: string }[] = [
   { id: "quotes", label: "Quotes" },
   { id: "orders", label: "Orders" },
   { id: "invoices", label: "Invoices" },
   { id: "payments", label: "PayTrain payments" },
+  { id: "subscriptions", label: "Subscriptions" },
 ];
 
 function dateLabel(value?: string | null) {
@@ -81,6 +95,7 @@ export function CustomerCommercePage() {
   const [quotes, setQuotes] = useState<Quote[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [subscriptions, setSubscriptions] = useState<SubscriptionRecord[]>([]);
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -93,14 +108,16 @@ export function CustomerCommercePage() {
     setError("");
     setNeedsSignIn(false);
     try {
-      const [quoteRows, orderRows, invoiceRows] = await Promise.all([
+      const [quoteRows, orderRows, invoiceRows, subRows] = await Promise.all([
         customerRequest<Quote[]>("commerce/quotes/mine"),
         customerRequest<Order[]>("commerce/orders/mine"),
         customerRequest<Invoice[]>("commerce/invoices/mine"),
+        customerRequest<SubscriptionRecord[]>("commerce/subscriptions/mine").catch(() => [] as SubscriptionRecord[]),
       ]);
       setQuotes(quoteRows);
       setOrders(orderRows);
       setInvoices(invoiceRows);
+      setSubscriptions(Array.isArray(subRows) ? subRows : []);
     } catch (requestError) {
       if (requestError instanceof CustomerApiError && requestError.status === 401) {
         setNeedsSignIn(true);
@@ -176,6 +193,24 @@ export function CustomerCommercePage() {
     }
   }
 
+  async function cancelSubscription(subscriptionId: string) {
+    if (!window.confirm("Cancel this subscription?")) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await customerRequest(`commerce/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`, {
+        method: "POST",
+      });
+      setNotice("Subscription cancelled.");
+      await loadCommerce();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Subscription could not be cancelled.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const visibleInvoices = selectedInvoice
     ? invoices.filter((invoice) => invoice.id === selectedInvoice.id)
     : invoices;
@@ -206,7 +241,9 @@ export function CustomerCommercePage() {
                     ? orders.length
                     : tab.id === "invoices"
                       ? invoices.length
-                      : invoices.reduce((total, invoice) => total + (invoice.payments?.length ?? 0), 0)}
+                      : tab.id === "subscriptions"
+                        ? subscriptions.length
+                        : invoices.reduce((total, invoice) => total + (invoice.payments?.length ?? 0), 0)}
               </span>
             </button>
           ))}
@@ -280,6 +317,7 @@ export function CustomerCommercePage() {
                   </div>
                   <div className="commerce-record-actions">
                     <button className="commerce-link-button" type="button" onClick={() => void showInvoice(invoice.id)} disabled={busy}>View details</button>
+                    <button className="commerce-link-button" type="button" onClick={() => window.print()}>Print / PDF receipt</button>
                     {invoice.amountDue > invoice.amountPaid && !["CANCELLED", "DRAFT"].includes(invoice.status) && (
                       <button className="commerce-button" type="button" onClick={() => void payInvoice(invoice.id)} disabled={busy}>Pay balance</button>
                     )}
@@ -328,6 +366,37 @@ export function CustomerCommercePage() {
               </div>
             )}
           </div>
+        )}
+        {!loading && !needsSignIn && activeTab === "subscriptions" && (
+          <RecordList
+            empty="Active recurring plans or retainers linked to your account will appear here."
+            items={subscriptions}
+          >
+            {(sub) => (
+              <article className="commerce-record" key={sub.id}>
+                <div className="commerce-record-head">
+                  <span>{sub.planName}</span>
+                  <b className="commerce-status">{statusLabel(sub.status)}</b>
+                </div>
+                <div className="commerce-record-foot">
+                  <span>{formatPrice(sub.monthlyAmount, sub.currency)} / month · {sub.provider}</span>
+                  <span>Current period ends {dateLabel(sub.currentPeriodEnd)}</span>
+                </div>
+                {sub.status === "ACTIVE" && (
+                  <div className="commerce-record-actions">
+                    <button
+                      type="button"
+                      className="commerce-link-button"
+                      disabled={busy}
+                      onClick={() => void cancelSubscription(sub.id)}
+                    >
+                      Cancel subscription
+                    </button>
+                  </div>
+                )}
+              </article>
+            )}
+          </RecordList>
         )}
         <div className="commerce-bottom-links">
           <Link href="/#configure">Request a quote ↗</Link>

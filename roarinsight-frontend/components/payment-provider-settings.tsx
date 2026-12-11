@@ -157,16 +157,27 @@ function GatewaySettingsCard({
         </label>
       ))}
       {setting.provider === "PAYPAL" && (
-        <label className="catalog-field">
-          PayPal environment
-          <select
-            value={configuration.mode ?? "live"}
-            onChange={(event) => setConfiguration({ ...configuration, mode: event.target.value })}
-          >
-            <option value="live">Live</option>
-            <option value="sandbox">Sandbox</option>
-          </select>
-        </label>
+        <>
+          <label className="catalog-field">
+            PayPal environment
+            <select
+              value={configuration.mode ?? "live"}
+              onChange={(event) => setConfiguration({ ...configuration, mode: event.target.value })}
+            >
+              <option value="live">Live</option>
+              <option value="sandbox">Sandbox</option>
+            </select>
+          </label>
+          <label className="catalog-field">
+            PayPal Webhook ID
+            <input
+              type="text"
+              value={configuration.webhookId ?? ""}
+              onChange={(event) => setConfiguration({ ...configuration, webhookId: event.target.value })}
+              placeholder="Webhook ID from PayPal Developer Dashboard"
+            />
+          </label>
+        </>
       )}
       {setting.provider === "OPAY" && (
         <label className="catalog-field">

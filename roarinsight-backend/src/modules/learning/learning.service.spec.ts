@@ -19,7 +19,8 @@ describe('LearningService', () => {
       findUnique: jest.fn(),
       update: jest.fn(),
     },
-    quiz: { findUnique: jest.fn() },
+    quiz: { findUnique: jest.fn(), create: jest.fn() },
+    assignment: { create: jest.fn() },
     enrollment: { findFirst: jest.fn(), findUnique: jest.fn() },
     quizAttempt: { create: jest.fn() },
   };
@@ -165,5 +166,32 @@ describe('LearningService', () => {
     ).rejects.toThrow('The score cannot exceed the assignment maximum.');
 
     expect(mockPrisma.assignmentSubmission.update).not.toHaveBeenCalled();
+  });
+
+  it('allows a course instructor to create a quiz with questions', async () => {
+    mockPrisma.course.findUnique.mockResolvedValue({ instructorId: 'instructor-1' });
+    mockPrisma.quiz.create.mockResolvedValue({ id: 'quiz-1', title: 'Check-in' });
+
+    const created = await service.createQuiz('course-1', instructor('instructor-1'), {
+      title: 'Check-in',
+      passingScore: 70,
+      questions: [
+        { prompt: '2+2?', options: ['3', '4'], correctAnswer: '4' },
+      ],
+    });
+
+    expect(created.id).toBe('quiz-1');
+    expect(mockPrisma.quiz.create).toHaveBeenCalled();
+  });
+
+  it('blocks non-owners from creating assignments on another instructor course', async () => {
+    mockPrisma.course.findUnique.mockResolvedValue({ instructorId: 'owner-1' });
+
+    await expect(
+      service.createAssignment('course-1', instructor('other-2'), {
+        title: 'Build',
+        instructions: 'Submit repo',
+      }),
+    ).rejects.toThrow('You can only manage your own courses.');
   });
 });

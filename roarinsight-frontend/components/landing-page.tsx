@@ -20,9 +20,11 @@ import {
   formatPrice,
   formatPricingModel,
   ProfessionalService,
+  Project,
   Service,
   Solution,
 } from "@/lib/api";
+import { AuditInquiryModal } from "@/components/audit-inquiry";
 import { CatalogViewTracker } from "@/components/catalog-view-tracker";
 import { StackedFeatureTabs } from "@/components/StackedFeatureTabs";
 
@@ -32,6 +34,7 @@ type SiteData = {
   solutions: Solution[];
   categories: FeatureCategory[];
   professionalServices: ProfessionalService[];
+  projects: Project[];
 };
 
 type IconName =
@@ -147,6 +150,7 @@ type PortfolioCard = {
   badge: string;
   summary: string;
   stack: string[];
+  fromCms?: boolean;
   artwork:
     | "hiring"
     | "archive"
@@ -156,6 +160,17 @@ type PortfolioCard = {
     | "support"
     | "edtech";
 };
+
+function inferArtwork(slug: string, category: string): PortfolioCard["artwork"] {
+  const key = `${slug} ${category}`.toLowerCase();
+  if (/hiring|lead|crm|recruit/.test(key)) return "hiring";
+  if (/archive|media|data|etl/.test(key)) return "archive";
+  if (/phishing|url/.test(key)) return "phishing";
+  if (/histo|cancer|vision|medical|bio/.test(key)) return "histopathology";
+  if (/threat|security|network|fraud/.test(key)) return "threat";
+  if (/support|chat|whatsapp|rag/.test(key)) return "support";
+  return "edtech";
+}
 
 const verifiedWork: PortfolioCard[] = [
   {
@@ -329,6 +344,7 @@ export function LandingPage() {
   const [loading, setLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [auditModalOpen, setAuditModalOpen] = useState(false);
   const [expandedCardText, setExpandedCardText] = useState<string | null>(null);
   const [showDemoConcepts, setShowDemoConcepts] = useState(false);
   const reducedMotion = useReducedMotion();
@@ -372,12 +388,14 @@ export function LandingPage() {
         solutions,
         categories,
         professionalServices,
+        projects,
       ] = await Promise.all([
         apiRequest<CompanyProfile>("/content/company"),
         apiRequest<Service[]>("/content/services"),
         apiRequest<Solution[]>("/catalog/solutions"),
         apiRequest<FeatureCategory[]>("/catalog/features"),
         apiRequest<ProfessionalService[]>("/catalog/professional-services"),
+        apiRequest<Project[]>("/content/projects").catch(() => [] as Project[]),
       ]);
       setSiteData({
         company,
@@ -385,6 +403,7 @@ export function LandingPage() {
         solutions,
         categories,
         professionalServices,
+        projects: Array.isArray(projects) ? projects : [],
       });
     } catch (error) {
       setLoadError(
@@ -595,11 +614,6 @@ export function LandingPage() {
   const phone = company?.whatsapp || company?.phone || "+234 907 573 4956";
   const phoneDigits = phone.replace(/[^\d+]/g, "");
   const whatsappNumber = phoneDigits.replace(/\D/g, "");
-  const auditUrl = `mailto:audit@roarinsightcorp.com?subject=${encodeURIComponent(
-    "Book a free 15-minute workflow audit",
-  )}&body=${encodeURIComponent(
-    "Hi RoarInsight,\n\nI'd like to book a free 15-minute workflow audit. Our biggest workflow bottleneck is: ",
-  )}`;
   const email = "info@roarinsightcorp.com";
 
   return (
@@ -639,12 +653,20 @@ export function LandingPage() {
           <a href="#work" onClick={() => setMenuOpen(false)}>What we do</a>
           <a href="#projects" onClick={() => setMenuOpen(false)}>Selected work</a>
           <a href="#configure" onClick={() => setMenuOpen(false)}>Solutions</a>
+          <Link href="/articles" onClick={() => setMenuOpen(false)}>Journal</Link>
           <Link href="/shop" onClick={() => setMenuOpen(false)}>Shop</Link>
           <Link href="/academy" onClick={() => setMenuOpen(false)}>Academy</Link>
           <a className="nav-account" href="/login" onClick={() => setMenuOpen(false)}>Sign in</a>
-          <a className="nav-cta" href={auditUrl} onClick={() => setMenuOpen(false)}>
+          <button
+            type="button"
+            className="nav-cta"
+            onClick={() => {
+              setMenuOpen(false);
+              setAuditModalOpen(true);
+            }}
+          >
             Free 15-minute audit <Icon name="arrow" size={16} />
-          </a>
+          </button>
         </nav>
       </header>
 
@@ -663,9 +685,13 @@ export function LandingPage() {
             <a className="text-link" href="#projects">
               See what we build <span>↓</span>
             </a>
-            <a className="button button-outline-dark" href={auditUrl}>
+            <button
+              type="button"
+              className="button button-outline-dark"
+              onClick={() => setAuditModalOpen(true)}
+            >
               Book a free audit <Icon name="arrow" size={16} />
-            </a>
+            </button>
           </div>
           <div className="hero-proof">
             <div className="proof-avatars" aria-hidden="true">
@@ -803,7 +829,39 @@ export function LandingPage() {
               tabIndex={0}
               transition={reducedMotion ? { duration: 0 } : { duration: 0.22, ease: "easeOut" }}
             >
-              {(showDemoConcepts ? demoConcepts : verifiedWork).map((card, index) => (
+              {(() => {
+                const cmsProjects = siteData?.projects ?? [];
+                const cmsVerified = cmsProjects
+                  .filter((p) => p.evidenceLevel === "VERIFIED")
+                  .map<PortfolioCard>((p) => ({
+                    slug: p.slug,
+                    title: p.title,
+                    badge: `VERIFIED · ${p.category.toUpperCase()}`,
+                    summary: p.summary,
+                    stack: p.stack,
+                    fromCms: true,
+                    artwork: inferArtwork(p.slug, p.category),
+                  }));
+                const cmsDemo = cmsProjects
+                  .filter((p) => p.evidenceLevel !== "VERIFIED")
+                  .map<PortfolioCard>((p) => ({
+                    slug: p.slug,
+                    title: p.title,
+                    badge: `${p.evidenceLevel.replaceAll("_", " ")} · ${p.category.toUpperCase()}`,
+                    summary: p.summary,
+                    stack: p.stack,
+                    fromCms: true,
+                    artwork: inferArtwork(p.slug, p.category),
+                  }));
+                const cards = showDemoConcepts
+                  ? cmsDemo.length > 0
+                    ? cmsDemo
+                    : demoConcepts
+                  : cmsVerified.length > 0
+                    ? cmsVerified
+                    : verifiedWork;
+                return cards;
+              })().map((card, index) => (
                 <motion.article
                   animate={{ opacity: 1, y: 0 }}
                   className={`project-card project-card-${index + 1}${expandedCardText === `project:${card.slug}` ? " text-expanded" : ""}`}
@@ -832,6 +890,14 @@ export function LandingPage() {
                     <h3>{card.title}</h3>
                     <p>{card.summary}</p>
                     <div className="stack-tags">{card.stack.map((item) => <span key={item}>{item}</span>)}</div>
+                    {card.fromCms && (
+                      <Link
+                        className="text-link project-discuss-link"
+                        href={`/projects/${encodeURIComponent(card.slug)}`}
+                      >
+                        Read case study <Icon name="arrow" size={15} />
+                      </Link>
+                    )}
                     {showDemoConcepts && (
                       <a
                         className="text-link project-discuss-link"
@@ -1151,7 +1217,13 @@ export function LandingPage() {
           <p>Tell us the challenge. We’ll help you find a practical next step.</p>
           <div className="cta-actions">
             <a className="button button-dark" href="#configure">Configure a solution <Icon name="arrow" size={17} /></a>
-            <a className="button button-orange" href={auditUrl}>Book a free 15-minute audit</a>
+            <button
+              type="button"
+              className="button button-orange"
+              onClick={() => setAuditModalOpen(true)}
+            >
+              Book a free 15-minute audit
+            </button>
           </div>
         </div>
       </section>
@@ -1173,8 +1245,8 @@ export function LandingPage() {
               <p>{company?.shortSummary || "We build technology, empower people, and transform ideas into impact."}</p>
             </div>
             <div className="footer-links">
-              <div><span>EXPLORE</span><Link href="/services">Technology services</Link><Link href="/academy">Future Tech Academy</Link><Link href="/shop">Digital products</Link><a href="#projects">Selected work</a><a href="#configure">Configure a build</a></div>
-              <div><span>GET IN TOUCH</span><a href={`mailto:${email}`}>{email}</a><a href={`tel:${phoneDigits}`}>{phone}</a><small>{company?.location || "Nigeria"}</small></div>
+              <div><span>EXPLORE</span><Link href="/services">Technology services</Link><Link href="/articles">Journal &amp; notes</Link><Link href="/academy">Future Tech Academy</Link><Link href="/certificates/verify">Verify certificate</Link><Link href="/shop">Digital products</Link><a href="#projects">Selected work</a><a href="#configure">Configure a build</a></div>
+              <div><span>GET IN TOUCH</span><Link href="/contact">Contact &amp; workflow audit</Link><a href={`mailto:${email}`}>{email}</a><a href={`tel:${phoneDigits}`}>{phone}</a><small>{company?.location || "Nigeria"}</small></div>
               <div>
                 <span>FOLLOW</span>
                 {socialProfiles.map(({ label, href }) => (
@@ -1192,6 +1264,10 @@ export function LandingPage() {
           </div>
         </div>
       </footer>
+      <AuditInquiryModal
+        open={auditModalOpen}
+        onClose={() => setAuditModalOpen(false)}
+      />
       {showBackToTop && (
         <button
           type="button"

@@ -22,6 +22,7 @@ import {
   CreateProjectDto,
   CreateServiceOfferingDto,
   UpdateArticleDto,
+  UpdateProjectDto,
   UpdateServiceOfferingDto,
 } from './dto/content.dto';
 
@@ -100,11 +101,42 @@ export class ContentController {
   }
 
   @ApiBearerAuth()
+  @Permissions('content.projects.read')
+  @Get('management/projects')
+  @ApiOperation({ summary: 'List all project showcases for managers' })
+  listManagedProjects() {
+    return this.contentService.listManagedProjects();
+  }
+
+  @ApiBearerAuth()
   @Permissions('content.projects.create')
   @Post('projects')
   @ApiOperation({ summary: 'Create a project showcase entry (Admin)' })
   createProject(@Body() dto: CreateProjectDto) {
     return this.contentService.createProject(dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('content.projects.update')
+  @Patch('projects/:id')
+  @ApiOperation({ summary: 'Update a project showcase entry (Admin)' })
+  updateProject(@Param('id') id: string, @Body() dto: UpdateProjectDto) {
+    return this.contentService.updateProject(id, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('content.projects.delete')
+  @Delete('projects/:id')
+  @ApiOperation({ summary: 'Delete a project showcase entry (Admin)' })
+  deleteProject(@Param('id') id: string) {
+    return this.contentService.deleteProject(id);
+  }
+
+  @Public()
+  @Get('categories')
+  @ApiOperation({ summary: 'List journal article categories' })
+  listCategories() {
+    return this.contentService.listCategories();
   }
 
   @Public()
@@ -138,7 +170,7 @@ export class ContentController {
 
   @ApiBearerAuth()
   @Permissions('content.articles.read')
-  @Roles(RoleName.AUTHOR)
+  @Roles(RoleName.AUTHOR, RoleName.ADMIN)
   @Get('author/articles')
   @ApiOperation({ summary: 'List articles owned by the current author' })
   listAuthorArticles(@CurrentUser('id') authorId: string) {
@@ -147,7 +179,7 @@ export class ContentController {
 
   @ApiBearerAuth()
   @Permissions('content.articles.update')
-  @Roles(RoleName.AUTHOR)
+  @Roles(RoleName.AUTHOR, RoleName.ADMIN)
   @Patch('author/articles/:id')
   @ApiOperation({ summary: 'Update an article owned by the current author' })
   updateAuthorArticle(
@@ -160,7 +192,7 @@ export class ContentController {
 
   @ApiBearerAuth()
   @Permissions('content.articles.delete')
-  @Roles(RoleName.AUTHOR)
+  @Roles(RoleName.AUTHOR, RoleName.ADMIN)
   @Delete('author/articles/:id')
   @ApiOperation({ summary: 'Archive an article owned by the current author' })
   deleteAuthorArticle(

@@ -17,15 +17,19 @@ import { RoleName } from '../../common/constants/roles';
 import { AuthenticatedUser } from '../identity/interfaces/authenticated-user.interface';
 import { LessonVideoUploadDto } from '../media/dto';
 import {
+  CreateAssignmentDto,
   CreateCourseDto,
   CreateLessonDto,
   CreateManagedCourseDto,
   CreateModuleDto,
+  CreateQuizDto,
   GradeSubmissionDto,
   SubmitAssignmentDto,
   SubmitQuizAttemptDto,
   UpdateInstructorCourseDto,
+  UpdateLessonDto,
   UpdateManagedCourseDto,
+  UpdateModuleDto,
 } from './dto/learning.dto';
 import { LearningService } from './learning.service';
 
@@ -93,7 +97,7 @@ export class LearningController {
 
   @ApiBearerAuth()
   @Permissions('learning.courses.read')
-  @Roles(RoleName.INSTRUCTOR)
+  @Roles(RoleName.INSTRUCTOR, RoleName.ADMIN)
   @Get('instructor/courses')
   @ApiOperation({ summary: 'List courses owned by the current instructor' })
   listInstructorCourses(@CurrentUser('id') instructorId: string) {
@@ -102,7 +106,7 @@ export class LearningController {
 
   @ApiBearerAuth()
   @Permissions('learning.courses.update')
-  @Roles(RoleName.INSTRUCTOR)
+  @Roles(RoleName.INSTRUCTOR, RoleName.ADMIN)
   @Patch('instructor/courses/:id')
   @ApiOperation({ summary: 'Update a course owned by the current instructor' })
   updateInstructorCourse(
@@ -115,7 +119,7 @@ export class LearningController {
 
   @ApiBearerAuth()
   @Permissions('learning.assignments.grade')
-  @Roles(RoleName.INSTRUCTOR)
+  @Roles(RoleName.INSTRUCTOR, RoleName.ADMIN)
   @Get('instructor/submissions')
   @ApiOperation({ summary: 'List assignment submissions for instructor courses' })
   listInstructorSubmissions(@CurrentUser('id') instructorId: string) {
@@ -155,6 +159,76 @@ export class LearningController {
     @Body() dto: CreateLessonDto,
   ) {
     return this.learningService.addLesson(moduleId, actor, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.courses.update')
+  @Patch('modules/:moduleId')
+  @ApiOperation({ summary: 'Update a course module' })
+  updateModule(
+    @Param('moduleId') moduleId: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Body() dto: UpdateModuleDto,
+  ) {
+    return this.learningService.updateModule(moduleId, actor, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.courses.update')
+  @Delete('modules/:moduleId')
+  @ApiOperation({ summary: 'Delete a course module' })
+  deleteModule(
+    @Param('moduleId') moduleId: string,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return this.learningService.deleteModule(moduleId, actor);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.lessons.update')
+  @Patch('lessons/:lessonId')
+  @ApiOperation({ summary: 'Update a lesson' })
+  updateLesson(
+    @Param('lessonId') lessonId: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Body() dto: UpdateLessonDto,
+  ) {
+    return this.learningService.updateLesson(lessonId, actor, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.lessons.delete')
+  @Delete('lessons/:lessonId')
+  @ApiOperation({ summary: 'Delete a lesson' })
+  deleteLesson(
+    @Param('lessonId') lessonId: string,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return this.learningService.deleteLesson(lessonId, actor);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.quizzes.create')
+  @Post('courses/:courseId/quizzes')
+  @ApiOperation({ summary: 'Create a quiz with questions for a course' })
+  createQuiz(
+    @Param('courseId') courseId: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Body() dto: CreateQuizDto,
+  ) {
+    return this.learningService.createQuiz(courseId, actor, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('learning.assignments.create')
+  @Post('courses/:courseId/assignments')
+  @ApiOperation({ summary: 'Create an assignment for a course' })
+  createAssignment(
+    @Param('courseId') courseId: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Body() dto: CreateAssignmentDto,
+  ) {
+    return this.learningService.createAssignment(courseId, actor, dto);
   }
 
   @ApiBearerAuth()

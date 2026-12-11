@@ -15,8 +15,11 @@ import { CatalogService } from './catalog.service';
 import {
   CreateCatalogFeatureDto,
   CreateProfessionalServiceDto,
+  CreateSolutionTemplateDto,
   EstimateConfigurationDto,
+  UpdateCatalogFeatureDto,
   UpdateProfessionalServiceDto,
+  UpdateSolutionTemplateDto,
 } from './dto/catalog.dto';
 
 @ApiTags('Catalogue & Solution Configurator')
@@ -107,5 +110,75 @@ export class CatalogController {
   @ApiOperation({ summary: 'Add a new modular feature to the catalogue (Admin)' })
   createFeature(@Body() dto: CreateCatalogFeatureDto) {
     return this.catalogService.createFeature(dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('catalog.features.read')
+  @Get('management/features')
+  @ApiOperation({ summary: 'List all features and categories for managers' })
+  listManagedFeatures() {
+    return this.catalogService.listManagedFeatures();
+  }
+
+  @ApiBearerAuth()
+  @Permissions('catalog.features.create')
+  @Post('management/features')
+  @ApiOperation({ summary: 'Create a modular catalog feature (Admin)' })
+  createManagedFeature(@Body() dto: CreateCatalogFeatureDto) {
+    return this.catalogService.createFeature(dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('catalog.features.update')
+  @Patch('management/features/:id')
+  @ApiOperation({ summary: 'Update a modular catalog feature (Admin)' })
+  updateManagedFeature(
+    @Param('id') id: string,
+    @Body() dto: UpdateCatalogFeatureDto,
+  ) {
+    return this.catalogService.updateFeature(id, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('catalog.features.delete')
+  @Delete('management/features/:id')
+  @ApiOperation({ summary: 'Deactivate a modular catalog feature (Admin)' })
+  deleteManagedFeature(@Param('id') id: string) {
+    return this.catalogService.deleteFeature(id);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('catalog.solutions.read')
+  @Get('management/solutions')
+  @ApiOperation({ summary: 'List all solution templates for managers' })
+  listManagedSolutions() {
+    return this.catalogService.listManagedSolutions();
+  }
+
+  @ApiBearerAuth()
+  @Permissions('catalog.solutions.create')
+  @Post('management/solutions')
+  @ApiOperation({ summary: 'Create a solution template (Admin)' })
+  createManagedSolution(@Body() dto: CreateSolutionTemplateDto) {
+    return this.catalogService.createManagedSolution(dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('catalog.solutions.update')
+  @Patch('management/solutions/:id')
+  @ApiOperation({ summary: 'Update a solution template (Admin)' })
+  updateManagedSolution(
+    @Param('id') id: string,
+    @Body() dto: UpdateSolutionTemplateDto,
+  ) {
+    return this.catalogService.updateManagedSolution(id, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('catalog.solutions.delete')
+  @Delete('management/solutions/:id')
+  @ApiOperation({ summary: 'Deactivate a solution template (Admin)' })
+  deleteManagedSolution(@Param('id') id: string) {
+    return this.catalogService.deleteManagedSolution(id);
   }
 }

@@ -43,6 +43,8 @@ export const validationSchema = Joi.object({
 
   PAYPAL_CLIENT_SECRET: Joi.string().allow('').optional(),
 
+  PAYPAL_WEBHOOK_ID: Joi.string().allow('').optional(),
+
   PAYPAL_MODE: Joi.string().valid('sandbox', 'live').default('live'),
 
   R2_ACCOUNT_ID: Joi.string().allow('').optional(),

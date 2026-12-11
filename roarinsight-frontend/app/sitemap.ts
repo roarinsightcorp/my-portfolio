@@ -1,76 +1,94 @@
 import type { MetadataRoute } from "next";
 
 const siteUrl = "https://roarinsightcorp.com";
-const apiBase =
-  process.env.NEXT_PUBLIC_ROARINSIGHT_API_URL?.replace(/\/+$/, "") ??
-  "http://localhost:3000/api/v1";
+const apiBase = process.env.NEXT_PUBLIC_ROARINSIGHT_API_URL?.replace(/\/+$/, "");
 
-export const dynamic = "force-dynamic";
+// Revalidate the sitemap every hour instead of forcing dynamic execution on every hit
+export const revalidate = 3600;
 
-type SlugItem = { slug: string; updatedAt?: string };
+type SlugItem = { slug: string; updatedAt?: string; createdAt?: string };
 
 async function getPublicSlugs(path: string): Promise<SlugItem[]> {
+  if (!apiBase) {
+    console.warn(`[Sitemap] Missing NEXT_PUBLIC_ROARINSIGHT_API_URL for ${path}`);
+    return [];
+  }
+
   try {
     const response = await fetch(`${apiBase}${path}`, {
       next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(15000), // 15s timeout to survive backend cold starts
     });
+
     if (!response.ok) return [];
-    const data: unknown = await response.json();
-    if (!Array.isArray(data)) return [];
-    return data.filter(
+
+    const payload: unknown = await response.json();
+    const list = Array.isArray(payload)
+      ? payload
+      : typeof payload === "object" &&
+          payload !== null &&
+          "data" in payload &&
+          Array.isArray((payload as { data: unknown }).data)
+        ? (payload as { data: unknown[] }).data
+        : [];
+
+    return list.filter(
       (item): item is SlugItem =>
         typeof item === "object" &&
         item !== null &&
         "slug" in item &&
-        typeof item.slug === "string",
+        typeof item.slug === "string" &&
+        item.slug.trim().length > 0
     );
-  } catch {
+  } catch (error) {
+    console.error(`[Sitemap] Failed fetching ${path}:`, error);
     return [];
   }
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [products, courses] = await Promise.all([
+  const [products, courses, articles, projects] = await Promise.all([
     getPublicSlugs("/commerce/products"),
     getPublicSlugs("/learning/courses"),
+    getPublicSlugs("/content/articles?page=1&limit=1000"),
+    getPublicSlugs("/content/projects"),
   ]);
+
+  const now = new Date();
+
   const corePages: MetadataRoute.Sitemap = [
-    {
-      url: siteUrl,
-      changeFrequency: "weekly",
-      priority: 1,
-    },
-    {
-      url: `${siteUrl}/services`,
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
-    {
-      url: `${siteUrl}/academy`,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${siteUrl}/shop`,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
+    { url: siteUrl, lastModified: now, changeFrequency: "weekly", priority: 1.0 },
+    { url: `${siteUrl}/services`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${siteUrl}/solutions`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${siteUrl}/projects`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${siteUrl}/academy`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${siteUrl}/shop`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${siteUrl}/articles`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
+    { url: `${siteUrl}/contact`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${siteUrl}/certificates/verify`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
   ];
+
+  const mapItems = (
+    items: SlugItem[],
+    prefix: string,
+    freq: "daily" | "weekly" | "monthly",
+    priority: number
+  ): MetadataRoute.Sitemap =>
+    items.map((item) => {
+      const dateStr = item.updatedAt || item.createdAt;
+      return {
+        url: `${siteUrl}${prefix}/${encodeURIComponent(item.slug)}`,
+        lastModified: dateStr ? new Date(dateStr) : now,
+        changeFrequency: freq,
+        priority,
+      };
+    });
 
   return [
     ...corePages,
-    ...products.map((product) => ({
-      url: `${siteUrl}/shop/${encodeURIComponent(product.slug)}`,
-      ...(product.updatedAt ? { lastModified: new Date(product.updatedAt) } : {}),
-      changeFrequency: "weekly" as const,
-      priority: 0.7,
-    })),
-    ...courses.map((course) => ({
-      url: `${siteUrl}/academy/${encodeURIComponent(course.slug)}`,
-      ...(course.updatedAt ? { lastModified: new Date(course.updatedAt) } : {}),
-      changeFrequency: "weekly" as const,
-      priority: 0.7,
-    })),
+    ...mapItems(products, "/shop", "weekly", 0.7),
+    ...mapItems(courses, "/academy", "weekly", 0.7),
+    ...mapItems(articles, "/articles", "weekly", 0.7),
+    ...mapItems(projects, "/projects", "monthly", 0.7),
   ];
 }

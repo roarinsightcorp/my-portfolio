@@ -734,10 +734,26 @@ function ProductFields({ values, setField }: { values: FormValues; setField: (na
 }
 
 function PrivateProductFileUpload({ productId }: { productId: string }) {
+  const [files, setFiles] = useState<{ id: string; filename: string; version: string; fileSize: number }[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  const loadFiles = useCallback(async () => {
+    try {
+      const list = await adminRequest<{ id: string; filename: string; version: string; fileSize: number }[]>(
+        `commerce/management/products/${encodeURIComponent(productId)}/files`,
+      );
+      setFiles(Array.isArray(list) ? list : []);
+    } catch {
+      setFiles([]);
+    }
+  }, [productId]);
+
+  useEffect(() => {
+    void loadFiles();
+  }, [loadFiles]);
 
   async function upload() {
     if (!file) return;
@@ -770,18 +786,54 @@ function PrivateProductFileUpload({ productId }: { productId: string }) {
       });
       setFile(null);
       setMessage("Private file uploaded. Customers with a paid purchase can download it from their account.");
+      await loadFiles();
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "The file could not be uploaded.");
     } finally {
       setBusy(false);
     }
+  }
 
+  async function deleteFile(fileId: string, filename: string) {
+    if (!window.confirm(`Remove “${filename}”?`)) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await adminRequest(
+        `commerce/management/products/${encodeURIComponent(productId)}/files/${encodeURIComponent(fileId)}`,
+        { method: "DELETE" },
+      );
+      setMessage("Private file removed.");
+      await loadFiles();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "The file could not be removed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <section className="catalog-private-upload">
-      <h3>Private customer download</h3>
+      <h3>Private customer downloads</h3>
       <p>Upload a PDF, ZIP, text, CSV, or image file (up to 100 MB). Downloads require a paid purchase.</p>
+      {files.length > 0 && (
+        <ul style={{ margin: "6px 0", paddingLeft: 18, fontSize: 11 }}>
+          {files.map((item) => (
+            <li key={item.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, marginBottom: 4 }}>
+              <span>{item.filename} · v{item.version} ({Math.max(1, Math.round(item.fileSize / 1024))} KB)</span>
+              <button
+                type="button"
+                className="commerce-link-button"
+                disabled={busy}
+                onClick={() => void deleteFile(item.id, item.filename)}
+              >
+                Delete
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <input
         aria-label="Product file"
         type="file"

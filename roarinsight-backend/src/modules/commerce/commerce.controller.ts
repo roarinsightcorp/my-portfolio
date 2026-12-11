@@ -34,11 +34,16 @@ import {
   AddToCartDto,
   AdminUpdateQuoteDto,
   CheckoutDto,
+  CreateCouponDto,
   CreateSolutionQuoteDto,
+  CreateSubscriptionDto,
   InitializePaymentDto,
   PublicInvoicePaymentDto,
+  RefundPaymentDto,
+  UpdateCouponDto,
   UpdatePaymentProviderSettingDto,
   UpdateOrderAdminDto,
+  ValidateCouponDto,
 } from './dto/commerce.dto';
 import {
   CreateManagedProductDto,
@@ -247,6 +252,110 @@ export class CommerceController {
   }
 
   @ApiBearerAuth()
+  @Permissions('commerce.products.read')
+  @Get('management/products/:productId/files')
+  @ApiOperation({ summary: 'List private files attached to a product' })
+  listProductFiles(@Param('productId') productId: string) {
+    return this.commerceService.listProductFiles(productId);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('commerce.products.update')
+  @Delete('management/products/:productId/files/:fileId')
+  @ApiOperation({ summary: 'Delete a private file attached to a product' })
+  deleteProductFile(
+    @Param('productId') productId: string,
+    @Param('fileId') fileId: string,
+  ) {
+    return this.commerceService.deleteProductFile(productId, fileId);
+  }
+
+  // ---- Coupons & Subscriptions ----
+
+  @ApiBearerAuth()
+  @Permissions('commerce.coupons.read')
+  @Get('management/coupons')
+  @ApiOperation({ summary: 'List all coupons (Admin)' })
+  listCoupons() {
+    return this.commerceService.listCoupons();
+  }
+
+  @ApiBearerAuth()
+  @Permissions('commerce.coupons.create')
+  @Post('management/coupons')
+  @ApiOperation({ summary: 'Create a coupon (Admin)' })
+  createCoupon(@Body() dto: CreateCouponDto) {
+    return this.commerceService.createCoupon(dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('commerce.coupons.update')
+  @Patch('management/coupons/:id')
+  @ApiOperation({ summary: 'Update a coupon (Admin)' })
+  updateCoupon(@Param('id') id: string, @Body() dto: UpdateCouponDto) {
+    return this.commerceService.updateCoupon(id, dto);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('commerce.coupons.delete')
+  @Delete('management/coupons/:id')
+  @ApiOperation({ summary: 'Delete a coupon (Admin)' })
+  deleteCoupon(@Param('id') id: string) {
+    return this.commerceService.deleteCoupon(id);
+  }
+
+  @ApiBearerAuth()
+  @Post('cart/validate-coupon')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Preview coupon discount against current cart' })
+  validateCoupon(
+    @CurrentUser('id') userId: string,
+    @Body() dto: ValidateCouponDto,
+  ) {
+    return this.commerceService.validateCartCoupon(userId, dto);
+  }
+
+  @ApiBearerAuth()
+  @Get('subscriptions/mine')
+  @ApiOperation({ summary: 'List subscriptions belonging to current user' })
+  mySubscriptions(@CurrentUser('id') userId: string) {
+    return this.commerceService.listMySubscriptions(userId);
+  }
+
+  @ApiBearerAuth()
+  @Permissions('commerce.orders.read')
+  @Get('management/subscriptions')
+  @ApiOperation({ summary: 'List all customer subscriptions (Admin)' })
+  listManagedSubscriptions() {
+    return this.commerceService.listManagedSubscriptions();
+  }
+
+  @ApiBearerAuth()
+  @Post('subscriptions')
+  @ApiOperation({ summary: 'Create a recurring subscription record' })
+  createSubscription(
+    @CurrentUser('id') userId: string,
+    @Body() dto: CreateSubscriptionDto,
+  ) {
+    return this.commerceService.createSubscription(userId, dto);
+  }
+
+  @ApiBearerAuth()
+  @Post('subscriptions/:id/cancel')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Cancel an active subscription' })
+  cancelSubscription(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const isAdmin =
+      user.roles.includes(RoleName.SUPER_ADMIN) ||
+      user.roles.includes(RoleName.ADMIN) ||
+      user.roles.includes(RoleName.MANAGER);
+    return this.commerceService.cancelSubscription(id, user.id, isAdmin);
+  }
+
+  @ApiBearerAuth()
   @Get('cart')
   @ApiOperation({ summary: 'Get current user shopping cart' })
   getCart(@CurrentUser('id') userId: string) {
@@ -399,6 +508,19 @@ export class CommerceController {
     return this.paymentsService.verifyManualPayment(paymentId, adminId);
   }
 
+  @ApiBearerAuth()
+  @Permissions('commerce.payments.refund')
+  @Post('payments/:id/refund')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Refund a succeeded payment (Admin)' })
+  refundPayment(
+    @Param('id') paymentId: string,
+    @CurrentUser('id') adminId: string,
+    @Body() dto: RefundPaymentDto,
+  ) {
+    return this.paymentsService.refundPayment(paymentId, adminId, dto);
+  }
+
   @Public()
   @Post('webhooks/paystack')
   @HttpCode(HttpStatus.OK)
@@ -450,6 +572,25 @@ export class CommerceController {
       body,
       raw,
       signature,
+    );
+  }
+
+  @Public()
+  @Post('webhooks/paypal')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'PayPal webhook handler' })
+  paypalWebhook(
+    @Body() body: Record<string, unknown>,
+    @Headers() headers: Record<string, string | string[] | undefined>,
+    @Req() req: Request & { rawBody?: Buffer },
+  ) {
+    const raw = req.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(body);
+    return this.paymentsService.handleWebhook(
+      PaymentProvider.PAYPAL,
+      body,
+      raw,
+      undefined,
+      headers,
     );
   }
 }

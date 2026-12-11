@@ -15,6 +15,7 @@ import {
 } from 'class-validator';
 import {
   Currency,
+  DiscountType,
   InvoiceStatus,
   OrderStatus,
   PaymentProvider,
@@ -256,4 +257,149 @@ export class UpdatePaymentProviderSettingDto {
   @IsOptional()
   @IsObject()
   configuration?: Record<string, string>;
+}
+
+export class ValidateCouponDto {
+  @ApiProperty()
+  @IsString()
+  couponCode: string;
+
+  @ApiPropertyOptional({ enum: Currency, default: Currency.NGN })
+  @IsOptional()
+  @IsEnum(Currency)
+  currency?: Currency = Currency.NGN;
+}
+
+export class CreateCouponDto {
+  @ApiProperty()
+  @IsString()
+  code: string;
+
+  @ApiPropertyOptional({ enum: DiscountType, default: DiscountType.PERCENTAGE })
+  @IsOptional()
+  @IsEnum(DiscountType)
+  discountType?: DiscountType;
+
+  @ApiProperty()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  value: number;
+
+  @ApiPropertyOptional({ enum: Currency })
+  @IsOptional()
+  @IsEnum(Currency)
+  currency?: Currency;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  maxUses?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  minimumPurchase?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  expiresAt?: string;
+
+  @ApiPropertyOptional({ default: true })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class UpdateCouponDto {
+  @ApiPropertyOptional({ enum: DiscountType })
+  @IsOptional()
+  @IsEnum(DiscountType)
+  discountType?: DiscountType;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  value?: number;
+
+  @ApiPropertyOptional({ enum: Currency })
+  @IsOptional()
+  @IsEnum(Currency)
+  currency?: Currency | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  maxUses?: number | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  minimumPurchase?: number | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  expiresAt?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class CreateSubscriptionDto {
+  @ApiProperty()
+  @IsString()
+  planName: string;
+
+  @ApiProperty()
+  @IsString()
+  planSlug: string;
+
+  @ApiPropertyOptional({ enum: Currency, default: Currency.NGN })
+  @IsOptional()
+  @IsEnum(Currency)
+  currency?: Currency = Currency.NGN;
+
+  @ApiProperty()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  monthlyAmount: number;
+
+  @ApiPropertyOptional({ enum: PaymentProvider, default: PaymentProvider.PAYSTACK })
+  @IsOptional()
+  @IsEnum(PaymentProvider)
+  provider?: PaymentProvider = PaymentProvider.PAYSTACK;
+}
+
+export class RefundPaymentDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  amount?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  reason?: string;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  dispatchToGateway?: boolean;
 }

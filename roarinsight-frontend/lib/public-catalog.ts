@@ -41,6 +41,35 @@ async function getPublicItem<T>(path: string): Promise<T | null> {
   }
 }
 
+export type PublicArticle = {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  coverImage?: string | null;
+  publishedAt?: string | null;
+  updatedAt?: string;
+  author?: { username: string } | null;
+  category?: { name: string; slug: string } | null;
+};
+
+export type PublicProject = {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  projectStatus: string;
+  evidenceLevel: string;
+  summary: string;
+  problem?: string | null;
+  solution?: string | null;
+  architecture?: string | null;
+  stack: string[];
+  year?: number | null;
+  updatedAt?: string;
+};
+
 export function getPublicProduct(slug: string) {
   return getPublicItem<PublicProduct>(
     `/commerce/products/${encodeURIComponent(slug)}`,
@@ -50,5 +79,17 @@ export function getPublicProduct(slug: string) {
 export function getPublicCourse(slug: string) {
   return getPublicItem<PublicCourse>(
     `/learning/courses/${encodeURIComponent(slug)}`,
+  );
+}
+
+export function getPublicArticle(slug: string) {
+  return getPublicItem<PublicArticle>(
+    `/content/articles/${encodeURIComponent(slug)}`,
+  );
+}
+
+export function getPublicProject(slug: string) {
+  return getPublicItem<PublicProject>(
+    `/content/projects/${encodeURIComponent(slug)}`,
   );
 }

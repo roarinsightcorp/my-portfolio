@@ -5,13 +5,16 @@ import {
 } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsArray,
   IsBoolean,
   IsEnum,
   IsInt,
   IsObject,
   IsOptional,
   IsString,
+  Max,
   Min,
+  ValidateNested,
 } from 'class-validator';
 import {
   CourseLevel,
@@ -150,6 +153,77 @@ export class CreateLessonDto {
   @Type(() => Number)
   @IsInt()
   sortOrder?: number;
+}
+
+export class UpdateModuleDto extends PartialType(CreateModuleDto) {}
+
+export class UpdateLessonDto extends PartialType(CreateLessonDto) {}
+
+export class QuizQuestionInputDto {
+  @ApiProperty()
+  @IsString()
+  prompt: string;
+
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @IsString({ each: true })
+  options: string[];
+
+  @ApiProperty()
+  @IsString()
+  correctAnswer: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  explanation?: string;
+}
+
+export class CreateQuizDto {
+  @ApiProperty()
+  @IsString()
+  title: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @ApiPropertyOptional({ default: 70 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  passingScore?: number;
+
+  @ApiProperty({ type: [QuizQuestionInputDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => QuizQuestionInputDto)
+  questions: QuizQuestionInputDto[];
+}
+
+export class CreateAssignmentDto {
+  @ApiProperty()
+  @IsString()
+  title: string;
+
+  @ApiProperty()
+  @IsString()
+  instructions: string;
+
+  @ApiPropertyOptional({ default: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  maxScore?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  dueDate?: string;
 }
 
 export class SubmitQuizAttemptDto {

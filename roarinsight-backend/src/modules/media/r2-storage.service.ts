@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  DeleteObjectCommand,
   HeadObjectCommand,
   GetObjectCommand,
   PutObjectCommand,
@@ -107,6 +108,16 @@ export class R2StorageService {
       { expiresIn: 300 },
     );
     return { url, expiresIn: 300 };
+  }
+
+  async deleteObject(key: string) {
+    const bucket = this.requireConfig('R2_BUCKET_NAME');
+    await this.getClient().send(
+      new DeleteObjectCommand({
+        Bucket: bucket,
+        Key: key,
+      }),
+    );
   }
 
   private validateUpload(filename: string, contentType: string, fileSize: number) {

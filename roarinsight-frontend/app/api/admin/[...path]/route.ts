@@ -87,10 +87,11 @@ async function refreshTokens(refreshToken: string): Promise<TokenPair | null> {
 }
 
 function isAllowedRoute(method: string, route: string): boolean {
-  const exactRoutes = new Set([
+  const exactGetRoutes = new Set([
     "auth/me",
     "operations/analytics/summary",
     "operations/analytics/catalog",
+    "operations/audit-logs",
     "commerce/quotes",
     "inquiries",
     "commerce/orders",
@@ -98,11 +99,24 @@ function isAllowedRoute(method: string, route: string): boolean {
     "commerce/payments",
     "commerce/management/payment-providers",
     "commerce/management/products",
+    "commerce/management/coupons",
+    "commerce/management/subscriptions",
     "catalog/management/professional-services",
+    "catalog/management/solutions",
+    "catalog/management/features",
     "content/management/services",
+    "content/management/projects",
     "learning/management/courses",
+    "users",
+    "users/rbac/roles",
+    "users/rbac/permissions",
   ]);
-  if (method === "GET") return exactRoutes.has(route);
+  if (method === "GET") {
+    return (
+      exactGetRoutes.has(route) ||
+      /^commerce\/management\/products\/[A-Za-z0-9_-]+\/files$/.test(route)
+    );
+  }
   if (method === "PATCH") {
     return (
       /^(commerce\/quotes|inquiries|commerce\/orders)\/[A-Za-z0-9_-]+$/.test(
@@ -110,7 +124,11 @@ function isAllowedRoute(method: string, route: string): boolean {
       ) ||
       /^commerce\/payments\/[A-Za-z0-9_-]+\/verify-manual$/.test(route) ||
       route === "commerce/management/payment-providers" ||
-      /^(commerce\/management\/products|catalog\/management\/professional-services|content\/management\/services|learning\/management\/courses)\/[A-Za-z0-9_-]+$/.test(
+      /^commerce\/management\/coupons\/[A-Za-z0-9_-]+$/.test(route) ||
+      /^users\/[A-Za-z0-9_-]+\/(status|roles)$/.test(route) ||
+      /^users\/rbac\/roles\/[A-Za-z0-9_-]+\/permissions$/.test(route) ||
+      /^content\/projects\/[A-Za-z0-9_-]+$/.test(route) ||
+      /^(commerce\/management\/products|catalog\/management\/professional-services|catalog\/management\/solutions|catalog\/management\/features|content\/management\/services|learning\/management\/courses)\/[A-Za-z0-9_-]+$/.test(
         route,
       )
     );
@@ -119,17 +137,36 @@ function isAllowedRoute(method: string, route: string): boolean {
     return (
       /^commerce\/quotes\/[A-Za-z0-9_-]+\/accept$/.test(route) ||
       /^commerce\/invoices\/[A-Za-z0-9_-]+\/payment-link$/.test(route) ||
+      /^commerce\/payments\/[A-Za-z0-9_-]+\/refund$/.test(route) ||
+      /^commerce\/management\/products\/[A-Za-z0-9_-]+\/files\/upload-url$/.test(
+        route,
+      ) ||
+      /^commerce\/management\/products\/[A-Za-z0-9_-]+\/files$/.test(route) ||
+      /^learning\/lessons\/[A-Za-z0-9_-]+\/video\/upload-url$/.test(route) ||
       new Set([
         "commerce/management/products",
+        "commerce/management/coupons",
         "catalog/management/professional-services",
+        "catalog/management/solutions",
+        "catalog/management/features",
+        "catalog/features",
         "content/management/services",
+        "content/projects",
         "learning/management/courses",
+        "users/rbac/roles",
       ]).has(route)
     );
   }
   if (method === "DELETE") {
-    return /^(commerce\/management\/products|catalog\/management\/professional-services|content\/management\/services|learning\/management\/courses)\/[A-Za-z0-9_-]+$/.test(
-      route,
+    return (
+      /^commerce\/management\/products\/[A-Za-z0-9_-]+\/files\/[A-Za-z0-9_-]+$/.test(
+        route,
+      ) ||
+      /^commerce\/management\/coupons\/[A-Za-z0-9_-]+$/.test(route) ||
+      /^content\/projects\/[A-Za-z0-9_-]+$/.test(route) ||
+      /^(commerce\/management\/products|catalog\/management\/professional-services|catalog\/management\/solutions|catalog\/management\/features|content\/management\/services|learning\/management\/courses)\/[A-Za-z0-9_-]+$/.test(
+        route,
+      )
     );
   }
   return false;
@@ -228,7 +265,8 @@ async function proxy(
     .map(encodeURIComponent)
     .join("/");
   const query = request.nextUrl.search;
-  const body = method === "GET" ? undefined : await request.text();
+  const body =
+    method === "GET" || method === "DELETE" ? undefined : await request.text();
 
   const send = (token: string) =>
     fetch(`${API_BASE}/${apiPath}${query}`, {

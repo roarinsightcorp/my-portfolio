@@ -11,16 +11,25 @@ import {
   DiscountType,
   InvoiceStatus,
   OrderStatus,
+  PaymentProvider,
   PaymentStatus,
   Prisma,
   PublishStatus,
+  SubscriptionStatus,
 } from '../../../generated/prisma/client';
 import {
   buildPaginationMeta,
   PaginationQueryDto,
 } from '../../common/dto/pagination-query.dto';
 import { PrismaService } from '../../database/prisma.service';
-import { AddToCartDto, CheckoutDto } from './dto/commerce.dto';
+import {
+  AddToCartDto,
+  CheckoutDto,
+  CreateCouponDto,
+  CreateSubscriptionDto,
+  UpdateCouponDto,
+  ValidateCouponDto,
+} from './dto/commerce.dto';
 import { ProductFileCompleteDto, ProductFileUploadDto } from '../media/dto';
 import { R2StorageService } from '../media/r2-storage.service';
 import {
@@ -673,5 +682,157 @@ export class CommerceService {
         : coupon.value;
 
     return { couponId: coupon.id, discount: Math.min(subtotal, discount) };
+  }
+
+  async validateCartCoupon(userId: string, dto: ValidateCouponDto) {
+    const cart = await this.prisma.cart.findUnique({
+      where: { userId },
+      include: { items: { include: { product: true } } },
+    });
+    if (!cart || !cart.items.length) {
+      throw new BadRequestException('Your shopping cart is empty.');
+    }
+    const currency = dto.currency ?? Currency.NGN;
+    const subtotal = cart.items.reduce((sum, item) => {
+      const unitPrice =
+        currency === Currency.NGN
+          ? item.product.priceNgn
+          : item.product.priceUsd;
+      return sum + unitPrice * item.quantity;
+    }, 0);
+    const { discount } = await this.resolveCoupon(
+      dto.couponCode,
+      subtotal,
+      currency,
+    );
+    return {
+      couponCode: dto.couponCode.trim().toUpperCase(),
+      currency,
+      subtotal,
+      discount,
+      total: Math.max(0, subtotal - discount),
+    };
+  }
+
+  async listCoupons() {
+    return this.prisma.coupon.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async createCoupon(dto: CreateCouponDto) {
+    return this.prisma.coupon.create({
+      data: {
+        code: dto.code.trim().toUpperCase(),
+        discountType: dto.discountType ?? DiscountType.PERCENTAGE,
+        value: dto.value,
+        currency: dto.currency,
+        maxUses: dto.maxUses,
+        minimumPurchase: dto.minimumPurchase,
+        expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : undefined,
+        isActive: dto.isActive ?? true,
+      },
+    });
+  }
+
+  async updateCoupon(id: string, dto: UpdateCouponDto) {
+    const coupon = await this.prisma.coupon.findUnique({ where: { id } });
+    if (!coupon) {
+      throw new NotFoundException('Coupon not found.');
+    }
+    return this.prisma.coupon.update({
+      where: { id },
+      data: {
+        ...(dto.discountType !== undefined ? { discountType: dto.discountType } : {}),
+        ...(dto.value !== undefined ? { value: dto.value } : {}),
+        ...(dto.currency !== undefined ? { currency: dto.currency } : {}),
+        ...(dto.maxUses !== undefined ? { maxUses: dto.maxUses } : {}),
+        ...(dto.minimumPurchase !== undefined ? { minimumPurchase: dto.minimumPurchase } : {}),
+        ...(dto.expiresAt !== undefined
+          ? { expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : null }
+          : {}),
+        ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+      },
+    });
+  }
+
+  async deleteCoupon(id: string) {
+    const coupon = await this.prisma.coupon.findUnique({ where: { id } });
+    if (!coupon) {
+      throw new NotFoundException('Coupon not found.');
+    }
+    return this.prisma.coupon.delete({ where: { id } });
+  }
+
+  async listProductFiles(productId: string) {
+    return this.prisma.productFile.findMany({
+      where: { productId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async deleteProductFile(productId: string, fileId: string) {
+    const file = await this.prisma.productFile.findFirst({
+      where: { id: fileId, productId },
+    });
+    if (!file) {
+      throw new NotFoundException('Product file not found.');
+    }
+    if (file.objectKey) {
+      await this.r2Storage.deleteObject(file.objectKey).catch(() => undefined);
+    }
+    return this.prisma.productFile.delete({ where: { id: fileId } });
+  }
+
+  async listMySubscriptions(userId: string) {
+    return this.prisma.subscription.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async listManagedSubscriptions() {
+    return this.prisma.subscription.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: {
+        user: { select: { id: true, email: true, username: true } },
+      },
+    });
+  }
+
+  async createSubscription(userId: string, dto: CreateSubscriptionDto) {
+    const now = new Date();
+    const periodEnd = new Date(now);
+    periodEnd.setMonth(periodEnd.getMonth() + 1);
+    return this.prisma.subscription.create({
+      data: {
+        userId,
+        planName: dto.planName.trim(),
+        planSlug: dto.planSlug.trim(),
+        currency: dto.currency ?? Currency.NGN,
+        monthlyAmount: dto.monthlyAmount,
+        provider: dto.provider ?? PaymentProvider.PAYSTACK,
+        status: SubscriptionStatus.ACTIVE,
+        currentPeriodStart: now,
+        currentPeriodEnd: periodEnd,
+      },
+    });
+  }
+
+  async cancelSubscription(id: string, userId: string, isAdmin: boolean) {
+    const sub = await this.prisma.subscription.findUnique({ where: { id } });
+    if (!sub) {
+      throw new NotFoundException('Subscription not found.');
+    }
+    if (!isAdmin && sub.userId !== userId) {
+      throw new ForbiddenException('Access denied.');
+    }
+    return this.prisma.subscription.update({
+      where: { id },
+      data: {
+        status: SubscriptionStatus.CANCELLED,
+        cancelledAt: new Date(),
+      },
+    });
   }
 }
