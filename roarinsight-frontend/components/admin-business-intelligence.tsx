@@ -42,10 +42,14 @@ type CatalogAnalytics = {
 };
 
 type TrafficRow = { name: string; visits: number; visitors: number };
+type TrafficFunnel = { name: string; steps: { name: string; visitors: number }[] };
 type TrafficAnalytics = {
   windowDays: number; generatedAt: string; pageViews: number; uniqueVisitors: number;
-  sources: TrafficRow[]; mediums: TrafficRow[]; campaigns: TrafficRow[];
-  landingPages: TrafficRow[]; pages: TrafficRow[]; daily: TrafficRow[]; trackingNote: string;
+  sources: TrafficRow[]; referrers: TrafficRow[]; mediums: TrafficRow[]; campaigns: TrafficRow[];
+  landingPages: TrafficRow[]; pages: TrafficRow[]; daily: TrafficRow[]; actions: TrafficRow[];
+  conversionsBySource: { source: string; leads: number; quotes: number; quoteAcceptances: number; enrollments: number; payments: number; revenue: { NGN: number; USD: number }; conversions: number; convertingVisitors: number }[];
+  funnels: TrafficFunnel[];
+  trackingNote: string;
 };
 
 function money(value: number, currency: "NGN" | "USD") {
@@ -73,6 +77,8 @@ export function AdminBusinessIntelligence() {
   const [error, setError] = useState("");
   const [traffic, setTraffic] = useState<TrafficAnalytics | null>(null);
   const [days, setDays] = useState(30);
+  const [trafficBusy, setTrafficBusy] = useState(false);
+  const [trafficError, setTrafficError] = useState("");
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -91,10 +97,14 @@ export function AdminBusinessIntelligence() {
   }, []);
 
   const loadTraffic = useCallback(async (range = days) => {
+    setTrafficBusy(true);
+    setTrafficError("");
     try {
       setTraffic(await adminRequest<TrafficAnalytics>(`operations/analytics/traffic?days=${range}`));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Visitor traffic could not be loaded.");
+      setTrafficError(loadError instanceof Error ? loadError.message : "Visitor traffic could not be loaded.");
+    } finally {
+      setTrafficBusy(false);
     }
   }, [days]);
 
@@ -110,6 +120,7 @@ export function AdminBusinessIntelligence() {
   const ngnLeader = sortByRevenue(offerings, "NGN").find((item) => item.revenue.NGN > 0);
   const usdLeader = sortByRevenue(offerings, "USD").find((item) => item.revenue.USD > 0);
   const viewLeader = [...offerings].sort((a, b) => b.views - a.views)[0];
+  const totalConversions = traffic?.conversionsBySource.reduce((sum, row) => sum + row.conversions, 0) ?? 0;
 
   return (
     <div className="admin-view intelligence-view">
@@ -123,20 +134,47 @@ export function AdminBusinessIntelligence() {
             <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
           </select>
         </label>
+        <button type="button" className="admin-secondary-button" onClick={() => void loadTraffic()} disabled={trafficBusy}>
+          {trafficBusy ? "Updating…" : "Refresh traffic"}
+        </button>
       </div>
+      {trafficError && <p className="admin-alert" role="alert">{trafficError}</p>}
       {traffic && <>
         <div className="admin-metrics">
-          <Metric label="Page views" value={traffic.pageViews} detail={`Last ${traffic.windowDays} days`} />
-          <Metric label="Unique visitors" value={traffic.uniqueVisitors} detail="Browser sessions" />
-          <Metric label="Top source" value={traffic.sources[0]?.name ?? "—"} detail={`${traffic.sources[0]?.visits ?? 0} page views`} />
-          <Metric label="Top campaign" value={traffic.campaigns.find((row) => row.name !== "(not set)")?.name ?? "—"} detail="UTM campaign" />
-          <Metric label="Landing pages" value={traffic.landingPages.length} detail="Distinct entry pages" />
+            <Metric label="Page views" value={traffic.pageViews} detail={`Last ${traffic.windowDays} days`} />
+            <Metric label="Unique visitors" value={traffic.uniqueVisitors} detail="Browser sessions" />
+            <Metric label="Tracked conversions" value={totalConversions} detail="Leads, quotes, enrollments, payments" />
+            <Metric label="Top source" value={traffic.sources[0]?.name ?? "—"} detail={`${traffic.sources[0]?.visits ?? 0} page views`} />
+            <Metric label="Top campaign" value={traffic.campaigns.find((row) => row.name !== "(not set)")?.name ?? "—"} detail="UTM campaign" />
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 380px), 1fr))", gap: 16 }}>
           <TrafficTable title="Traffic sources" rows={traffic.sources} />
+          <TrafficTable title="Referral domains" rows={traffic.referrers} />
           <TrafficTable title="Marketing channels" rows={traffic.mediums} />
           <TrafficTable title="Campaigns" rows={traffic.campaigns} />
           <TrafficTable title="Landing pages" rows={traffic.landingPages} />
+          <TrafficTable title="Key actions" metricLabel="Events" rows={traffic.actions.map((row) => ({ ...row, name: row.name.replaceAll("_", " ").toLowerCase() }))} />
+        </div>
+        <section className="intelligence-panel">
+          <div className="admin-section-heading"><h2>Conversions by source</h2><span>Attributed customer outcomes</span></div>
+          {traffic.conversionsBySource.length ? <div className="intelligence-table-wrap"><table className="intelligence-table"><thead><tr><th>Source</th><th>Converting visitors</th><th>Conversion rate</th><th>Leads</th><th>Quotes</th><th>Quote accepted</th><th>Enrollments</th><th>Payments</th><th>Revenue (NGN)</th><th>Revenue (USD)</th></tr></thead>
+            <tbody>{traffic.conversionsBySource.map((row) => {
+              const sourceVisitors = traffic.sources.find((source) => source.name === row.source)?.visitors ?? 0;
+              const rate = sourceVisitors ? `${((row.convertingVisitors / sourceVisitors) * 100).toFixed(1)}%` : "—";
+              return <tr key={row.source}><td>{row.source}</td><td>{row.convertingVisitors}</td><td>{rate}</td><td>{row.leads}</td><td>{row.quotes}</td><td>{row.quoteAcceptances}</td><td>{row.enrollments}</td><td>{row.payments}</td><td>{money(row.revenue.NGN, "NGN")}</td><td>{money(row.revenue.USD, "USD")}</td></tr>;
+            })}</tbody></table></div>
+            : <div className="admin-empty">No attributed conversions yet. They will appear as tracked leads, quotes, enrollments, and payments come in.</div>}
+        </section>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 380px), 1fr))", gap: 16 }}>
+          {traffic.funnels.map((funnel) => <section className="intelligence-panel" key={funnel.name}>
+            <div className="admin-section-heading"><h2>{funnel.name} funnel</h2><span>Unique browser sessions</span></div>
+            <div className="intelligence-table-wrap"><table className="intelligence-table"><thead><tr><th>Step</th><th>Visitors</th><th>From previous step</th></tr></thead>
+              <tbody>{funnel.steps.map((step, index) => {
+                const previous = funnel.steps[index - 1]?.visitors ?? 0;
+                const rate = index === 0 ? "—" : previous ? `${((step.visitors / previous) * 100).toFixed(1)}%` : "—";
+                return <tr key={step.name}><td>{step.name}</td><td>{step.visitors}</td><td>{rate}</td></tr>;
+              })}</tbody></table></div>
+          </section>)}
         </div>
         <section className="intelligence-panel">
           <div className="admin-section-heading"><h2>Daily visitor trend</h2><span>Page views by day</span></div>
@@ -263,10 +301,10 @@ export function AdminBusinessIntelligence() {
   );
 }
 
-function TrafficTable({ title, rows }: { title: string; rows: TrafficRow[] }) {
+function TrafficTable({ title, rows, metricLabel = "Views" }: { title: string; rows: TrafficRow[]; metricLabel?: string }) {
   return <section className="intelligence-panel">
     <div className="admin-section-heading"><h2>{title}</h2><span>{rows.length} tracked</span></div>
-    {rows.length ? <div className="intelligence-table-wrap"><table className="intelligence-table"><thead><tr><th>Name</th><th>Views</th><th>Visitors</th></tr></thead>
+    {rows.length ? <div className="intelligence-table-wrap"><table className="intelligence-table"><thead><tr><th>Name</th><th>{metricLabel}</th><th>Visitors</th></tr></thead>
       <tbody>{rows.slice(0, 10).map((row) => <tr key={row.name}><td>{row.name}</td><td>{row.visits}</td><td>{row.visitors}</td></tr>)}</tbody></table></div>
       : <div className="admin-empty">No attributed traffic yet.</div>}
   </section>;

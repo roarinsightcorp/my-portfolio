@@ -12,12 +12,26 @@ const recordedViews = new Set<string>();
 
 const attributionKey = "ri_analytics_attribution";
 let inMemoryAttribution: Record<string, string> = {};
+let fallbackSessionId = "";
 let lastTrackedPage = "";
+let analyticsConsent: "unknown" | "accepted" | "rejected" = "unknown";
+const trackedActions = new Set([
+  "LEAD_SUBMITTED", "QUOTE_SUBMITTED", "QUOTE_ACCEPTED", "CART_ITEM_ADDED", "CHECKOUT_STARTED",
+  "COURSE_ENROLLED", "PAYMENT_COMPLETED", "CHAT_STARTED", "CONTACT_CLICK", "OUTBOUND_CLICK", "SITE_SEARCH",
+]);
+const privatePathPrefixes = [
+  "/admin", "/account", "/author", "/instructor", "/support", "/login",
+  "/register", "/change-password", "/forgot-password", "/reset-password", "/verify-email",
+];
+
+export function shouldTrackPublicPath(path: string) {
+  return !path.startsWith("/api") && !privatePathPrefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}
 
 function classifySource(url: URL | null): string {
   if (!url) return "direct";
   const host = url.hostname.toLowerCase().replace(/^www\./, "");
-  const source = (url.searchParams.get("utm_source") ?? "").toLowerCase();
+  const source = cleanCampaignValue(url.searchParams.get("utm_source"))?.toLowerCase() ?? "";
   const ref = `${source} ${host}`;
   if (/instagram|l\.instagram/.test(ref)) return "instagram";
   if (/facebook|fb\.com|fbclid/.test(ref)) return "facebook";
@@ -28,6 +42,19 @@ function classifySource(url: URL | null): string {
   if (/google|bing|yahoo|duckduckgo|search/.test(ref)) return "organic_search";
   if (source) return source.replace(/[^a-z0-9_-]/g, "").slice(0, 60) || "campaign";
   return "referral";
+}
+
+function cleanCampaignValue(value: string | null, maxLength = 80) {
+  if (!value || value.includes("@")) return null;
+  const cleaned = value.trim().replace(/[^a-zA-Z0-9 _.-]/g, "").slice(0, maxLength);
+  return cleaned || null;
+}
+
+function safeAnalyticsPath(path: string) {
+  return path
+    .replace(/^\/pay\/[^/]+/i, "/pay/[token]")
+    .replace(/^\/certificates\/verify\/[^/]+/i, "/certificates/verify/[code]")
+    .slice(0, 500);
 }
 
 function currentAttribution() {
@@ -46,11 +73,12 @@ function currentAttribution() {
     ? classifySource(new URL(`${window.location.origin}${window.location.pathname}${window.location.search}`))
     : isFirstTouch && referrer ? classifySource(referrer) : (stored.source ?? "direct");
   const attribution = {
+    analyticsConsent: "accepted",
     source,
-    medium: isFirstTouch ? params.get("utm_medium") ?? (referrer ? "referral" : "(none)") : stored.medium ?? "(none)",
-    campaign: isFirstTouch ? params.get("utm_campaign") ?? "(not set)" : stored.campaign ?? "(not set)",
+    medium: isFirstTouch ? cleanCampaignValue(params.get("utm_medium")) ?? (referrer ? "referral" : "(none)") : stored.medium ?? "(none)",
+    campaign: isFirstTouch ? cleanCampaignValue(params.get("utm_campaign")) ?? "(not set)" : stored.campaign ?? "(not set)",
     sourceDomain: isFirstTouch ? referrer?.hostname ?? "" : stored.sourceDomain ?? "",
-    landingPage: stored.landingPage ?? window.location.pathname,
+    landingPage: safeAnalyticsPath(stored.landingPage ?? window.location.pathname),
   };
   inMemoryAttribution = attribution;
   try { window.sessionStorage.setItem(attributionKey, JSON.stringify(attribution)); } catch { /* tracking works without storage */ }
@@ -58,14 +86,58 @@ function currentAttribution() {
 }
 
 export function trackPageView(path: string) {
-  if (typeof window === "undefined" || path.startsWith("/admin") || path.startsWith("/api")) return;
-  if (lastTrackedPage === path) return;
-  lastTrackedPage = path;
+  if (typeof window === "undefined" || !hasAnalyticsConsent()) return;
+  if (!shouldTrackPublicPath(path)) {
+    lastTrackedPage = "";
+    return;
+  }
+  const safePath = safeAnalyticsPath(path);
+  if (lastTrackedPage === safePath) return;
+  lastTrackedPage = safePath;
+  sendAnalyticsEvent("PAGE_VIEW", {}, safePath);
+}
+
+export function trackAnalyticsAction(
+  eventType: string,
+  details: Record<string, string | number> = {},
+) {
+  if (typeof window === "undefined" || !hasAnalyticsConsent() || !shouldTrackPublicPath(window.location.pathname) || !trackedActions.has(eventType)) return;
+  sendAnalyticsEvent(eventType, details, safeAnalyticsPath(window.location.pathname));
+}
+
+export function getAnalyticsConsent(): "unknown" | "accepted" | "rejected" {
+  if (typeof window === "undefined") return "unknown";
+  try {
+    const saved = window.localStorage.getItem("ri_analytics_consent");
+    analyticsConsent = saved === "accepted" || saved === "rejected" ? saved : "unknown";
+  } catch { /* explicit consent remains session-only if storage is unavailable */ }
+  return analyticsConsent;
+}
+
+export function setAnalyticsConsent(value: "accepted" | "rejected") {
+  analyticsConsent = value;
+  try { window.localStorage.setItem("ri_analytics_consent", value); } catch { /* keep the choice in memory */ }
+  if (value === "accepted") lastTrackedPage = "";
+  window.dispatchEvent(new CustomEvent("analytics-consent-change"));
+}
+
+export function resetAnalyticsConsent() {
+  analyticsConsent = "unknown";
+  try { window.localStorage.removeItem("ri_analytics_consent"); } catch { /* keep the choice in memory */ }
+  lastTrackedPage = "";
+  window.dispatchEvent(new CustomEvent("analytics-consent-change"));
+}
+
+function hasAnalyticsConsent() {
+  return getAnalyticsConsent() === "accepted";
+}
+
+function sendAnalyticsEvent(eventType: string, details: Record<string, string | number>, path: string) {
   const attribution = currentAttribution();
   void fetch(`${API_BASE}/operations/analytics/events`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ eventType: "PAGE_VIEW", sessionId: visitorSessionId(), path, metadata: attribution }),
+    body: JSON.stringify({ eventType, sessionId: visitorSessionId(), path, metadata: { ...attribution, ...details } }),
     keepalive: true,
   }).catch(() => undefined);
 }
@@ -82,7 +154,8 @@ function visitorSessionId(): string {
     window.sessionStorage.setItem("ri_analytics_session", generated);
     return generated;
   } catch {
-    return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    if (!fallbackSessionId) fallbackSessionId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    return fallbackSessionId;
   }
 }
 
@@ -92,14 +165,14 @@ export function trackCatalogEvent(
   entityId: string,
   metadata?: Record<string, unknown>,
 ) {
-  if (typeof window === "undefined" || !entityId) return;
+  if (typeof window === "undefined" || !hasAnalyticsConsent() || !entityId || !shouldTrackPublicPath(window.location.pathname)) return;
   const body = {
     eventType,
     entityType,
     entityId,
     sessionId: visitorSessionId(),
-    path: window.location.pathname,
-    ...(metadata ? { metadata } : {}),
+    path: safeAnalyticsPath(window.location.pathname),
+    metadata: { ...currentAttribution(), ...(metadata ?? {}) },
   };
   void fetch(`${API_BASE}/operations/analytics/events`, {
     method: "POST",
@@ -122,7 +195,7 @@ export function trackCatalogView(
   entityId: string,
   eventType: "PRODUCT_VIEW" | "SERVICE_VIEW" | "COURSE_VIEW",
 ) {
-  if (typeof window === "undefined" || !entityId) return;
+  if (typeof window === "undefined" || !hasAnalyticsConsent() || !entityId) return;
   const viewKey = `${entityType}:${entityId}:${window.location.pathname}`;
   if (recordedViews.has(viewKey)) return;
   recordedViews.add(viewKey);

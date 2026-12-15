@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { apiRequest, Currency, formatPrice } from "@/lib/api";
 import { CatalogViewTracker } from "@/components/catalog-view-tracker";
+import { trackAnalyticsAction } from "@/lib/analytics";
 import {
   CustomerApiError,
   customerRequest,
@@ -73,6 +74,7 @@ export function AcademyPage() {
           `learning/courses/${encodeURIComponent(course.id)}/enroll`,
           { method: "POST" },
         );
+        trackAnalyticsAction("COURSE_ENROLLED", { courseId: course.id, accessType: "free" });
         setNotice(`You’re enrolled in ${course.title}.`);
         return;
       }
@@ -82,6 +84,7 @@ export function AcademyPage() {
         { method: "POST" },
       );
       orderCreated = true;
+      trackAnalyticsAction("CHECKOUT_STARTED", { productType: "course", courseId: course.id, currency });
       if (result.invoice.amountDue <= 0) {
         setNotice(`Your course order ${result.order.orderNumber} is ready.`);
         return;

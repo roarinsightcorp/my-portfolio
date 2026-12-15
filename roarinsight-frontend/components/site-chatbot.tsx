@@ -2,6 +2,7 @@
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
+import { trackAnalyticsAction } from "@/lib/analytics";
 
 type ChatMessage = {
   id: string;
@@ -157,6 +158,7 @@ export function SiteChatbot() {
           message,
         }),
       });
+      trackAnalyticsAction("LEAD_SUBMITTED", { inquiryType: topic, form: "chat_assistant" });
       form.reset();
       setLeadSent(true);
     } catch (error) {
@@ -353,7 +355,10 @@ export function SiteChatbot() {
       <button
         className="site-chat-launcher"
         type="button"
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={() => {
+          if (!isOpen) trackAnalyticsAction("CHAT_STARTED");
+          setIsOpen((open) => !open);
+        }}
         aria-expanded={isOpen}
         aria-controls="site-chat-panel"
       >

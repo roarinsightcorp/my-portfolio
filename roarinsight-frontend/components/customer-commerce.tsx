@@ -8,6 +8,7 @@ import {
   customerRequest,
   initializeInvoicePayment,
 } from "@/lib/customer-api";
+import { trackAnalyticsAction } from "@/lib/analytics";
 
 type Quote = {
   id: string;
@@ -143,6 +144,7 @@ export function CustomerCommercePage() {
         { method: "POST" },
       );
       orderCreated = true;
+      trackAnalyticsAction("QUOTE_ACCEPTED", { quoteId: quote.id });
       await loadCommerce();
       if (result.invoice.amountDue > 0) {
         await initializeInvoicePayment(result.invoice.id);
@@ -449,12 +451,13 @@ export function CheckoutReturnPage() {
       return;
     }
 
-    customerRequest<{ status: string }>(
+    customerRequest<{ status: string; amount: number; currency: Currency }>(
       `commerce/payments/verify/${encodeURIComponent(reference)}`,
       { method: "POST" },
     )
       .then((result) => {
         if (result.status === "SUCCESS") {
+          trackAnalyticsAction("PAYMENT_COMPLETED", { amount: result.amount, currency: result.currency });
           setStatus("success");
           setMessage("Payment confirmed. Your invoice and order have been updated.");
         } else {

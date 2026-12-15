@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PaymentStatus } from '../../../generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 
@@ -92,6 +92,9 @@ export class AnalyticsService {
     path?: string;
     metadata?: Record<string, unknown>;
   }) {
+    if (input.metadata && Buffer.byteLength(JSON.stringify(input.metadata), 'utf8') > 4096) {
+      throw new BadRequestException('Analytics event metadata is too large.');
+    }
     return this.prisma.analyticsEvent.create({
       data: {
         eventType: input.eventType,
@@ -163,17 +166,28 @@ export class AnalyticsService {
     const windowDays = [7, 30, 90].includes(days) ? days : 30;
     const windowStart = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
     const events = await this.prisma.analyticsEvent.findMany({
-      where: { eventType: 'PAGE_VIEW', createdAt: { gte: windowStart } },
+      where: {
+        eventType: { in: [
+          'PAGE_VIEW', 'LEAD_SUBMITTED', 'QUOTE_SUBMITTED', 'QUOTE_ACCEPTED', 'CART_ITEM_ADDED',
+          'CHECKOUT_STARTED', 'COURSE_ENROLLED', 'PAYMENT_COMPLETED', 'CHAT_STARTED',
+          'CONTACT_CLICK', 'OUTBOUND_CLICK', 'SITE_SEARCH',
+        ] },
+        createdAt: { gte: windowStart },
+      },
       select: { sessionId: true, path: true, metadata: true, createdAt: true },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: 'asc' },
     });
     type TrafficRow = { visits: number; sessions: Set<string> };
     const sources = new Map<string, TrafficRow>();
+    const referrers = new Map<string, TrafficRow>();
     const mediums = new Map<string, TrafficRow>();
     const campaigns = new Map<string, TrafficRow>();
     const landingPages = new Map<string, TrafficRow>();
     const pages = new Map<string, TrafficRow>();
     const daily = new Map<string, TrafficRow>();
+    const actions = new Map<string, TrafficRow>();
+    const conversionsBySource = new Map<string, { leads: number; quotes: number; quoteAcceptances: number; enrollments: number; payments: number; revenueNgn: number; revenueUsd: number; sessions: Set<string> }>();
+    const journeyBySession = new Map<string, { productView: boolean; cart: boolean; shopCheckout: boolean; shopPayment: boolean; courseView: boolean; courseCheckout: boolean; courseEnrolled: boolean; coursePayment: boolean; lead: boolean; quote: boolean; quoteAccepted: boolean }>();
     const sessions = new Set<string>();
     const add = (map: Map<string, TrafficRow>, key: string, sessionId?: string | null) => {
       const row = map.get(key) ?? { visits: 0, sessions: new Set<string>() };
@@ -184,25 +198,95 @@ export class AnalyticsService {
     for (const event of events) {
       const metadata = event.metadata && typeof event.metadata === 'object' && !Array.isArray(event.metadata)
         ? event.metadata as Record<string, unknown> : {};
+      if (metadata.analyticsConsent !== 'accepted') continue;
       const value = (key: string, fallback: string) => typeof metadata[key] === 'string' ? metadata[key] as string : fallback;
       const session = event.sessionId ?? undefined;
+      const journey = session ? journeyBySession.get(session) ?? { productView: false, cart: false, shopCheckout: false, shopPayment: false, courseView: false, courseCheckout: false, courseEnrolled: false, coursePayment: false, lead: false, quote: false, quoteAccepted: false } : null;
+      if (journey && session) journeyBySession.set(session, journey);
+      if (event.eventType !== 'PAGE_VIEW') {
+        add(actions, event.eventType, session);
+        const conversion = ['LEAD_SUBMITTED', 'QUOTE_SUBMITTED', 'QUOTE_ACCEPTED', 'COURSE_ENROLLED', 'PAYMENT_COMPLETED'].includes(event.eventType);
+        if (conversion) {
+          const source = value('source', 'unknown');
+          const row = conversionsBySource.get(source) ?? { leads: 0, quotes: 0, quoteAcceptances: 0, enrollments: 0, payments: 0, revenueNgn: 0, revenueUsd: 0, sessions: new Set<string>() };
+          if (event.eventType === 'LEAD_SUBMITTED') row.leads += 1;
+          if (event.eventType === 'QUOTE_SUBMITTED') row.quotes += 1;
+          if (event.eventType === 'QUOTE_ACCEPTED') row.quoteAcceptances += 1;
+          if (event.eventType === 'COURSE_ENROLLED') row.enrollments += 1;
+          if (event.eventType === 'PAYMENT_COMPLETED') {
+            row.payments += 1;
+            const amount = typeof metadata.amount === 'number' && Number.isFinite(metadata.amount) ? metadata.amount : 0;
+            if (metadata.currency === 'NGN') row.revenueNgn += amount;
+            if (metadata.currency === 'USD') row.revenueUsd += amount;
+          }
+          if (session) row.sessions.add(session);
+          conversionsBySource.set(source, row);
+        }
+        if (journey) {
+          if (event.eventType === 'CART_ITEM_ADDED') journey.cart = true;
+          if (event.eventType === 'CHECKOUT_STARTED' && metadata.productType === 'shop') journey.shopCheckout = true;
+          if (event.eventType === 'CHECKOUT_STARTED' && metadata.productType === 'course') journey.courseCheckout = true;
+          if (event.eventType === 'COURSE_ENROLLED') journey.courseEnrolled = true;
+          if (event.eventType === 'PAYMENT_COMPLETED') {
+            if (journey.shopCheckout) journey.shopPayment = true;
+            if (journey.courseCheckout) journey.coursePayment = true;
+          }
+          if (event.eventType === 'LEAD_SUBMITTED') journey.lead = true;
+          if (event.eventType === 'QUOTE_SUBMITTED') journey.quote = true;
+          if (event.eventType === 'QUOTE_ACCEPTED' && journey.quote) journey.quoteAccepted = true;
+        }
+        continue;
+      }
+      if (journey && (event.path?.startsWith('/products/') || event.path === '/shop')) journey.productView = true;
+      if (journey && event.path?.startsWith('/academy/')) journey.courseView = true;
       if (session) sessions.add(session);
       add(sources, value('source', 'unknown'), session);
+      const referrerDomain = value('sourceDomain', '');
+      if (referrerDomain) add(referrers, referrerDomain, session);
       add(mediums, value('medium', '(none)'), session);
       add(campaigns, value('campaign', '(not set)'), session);
       add(landingPages, value('landingPage', event.path ?? '/'), session);
       add(pages, event.path ?? '/', session);
       add(daily, event.createdAt.toISOString().slice(0, 10), session);
     }
+    const firstDay = new Date();
+    firstDay.setUTCHours(0, 0, 0, 0);
+    firstDay.setUTCDate(firstDay.getUTCDate() - (windowDays - 1));
+    for (let index = 0; index < windowDays; index += 1) {
+      const day = new Date(firstDay);
+      day.setUTCDate(day.getUTCDate() + index);
+      const key = day.toISOString().slice(0, 10);
+      if (!daily.has(key)) daily.set(key, { visits: 0, sessions: new Set<string>() });
+    }
     const rows = (map: Map<string, TrafficRow>) => [...map.entries()]
       .map(([name, row]) => ({ name, visits: row.visits, visitors: row.sessions.size }))
       .sort((a, b) => b.visits - a.visits);
     return {
-      windowDays, generatedAt: new Date().toISOString(), pageViews: events.length,
-      uniqueVisitors: sessions.size, sources: rows(sources), mediums: rows(mediums),
+      windowDays, generatedAt: new Date().toISOString(), pageViews: daily.size ? [...daily.values()].reduce((sum, row) => sum + row.visits, 0) : 0,
+      uniqueVisitors: sessions.size, sources: rows(sources), referrers: rows(referrers), mediums: rows(mediums),
       campaigns: rows(campaigns).slice(0, 20), landingPages: rows(landingPages).slice(0, 20),
       pages: rows(pages).slice(0, 20), daily: rows(daily).sort((a, b) => a.name.localeCompare(b.name)),
-      trackingNote: 'Traffic is measured from first-party page views. Source attribution uses campaign parameters or the initial external referrer and is retained for the browser session. Visitors who block JavaScript or storage may be undercounted.',
+      actions: rows(actions),
+      conversionsBySource: [...conversionsBySource.entries()].map(([source, row]) => ({ source, leads: row.leads, quotes: row.quotes, quoteAcceptances: row.quoteAcceptances, enrollments: row.enrollments, payments: row.payments, revenue: { NGN: row.revenueNgn, USD: row.revenueUsd }, conversions: row.leads + row.quotes + row.quoteAcceptances + row.enrollments + row.payments, convertingVisitors: row.sessions.size })).sort((a, b) => b.conversions - a.conversions),
+      funnels: [
+        { name: 'Product purchase', steps: [
+          { name: 'Product views', visitors: [...journeyBySession.values()].filter((row) => row.productView).length },
+          { name: 'Added to cart', visitors: [...journeyBySession.values()].filter((row) => row.productView && row.cart).length },
+          { name: 'Checkout started', visitors: [...journeyBySession.values()].filter((row) => row.productView && row.cart && row.shopCheckout).length },
+          { name: 'Payment completed', visitors: [...journeyBySession.values()].filter((row) => row.productView && row.cart && row.shopCheckout && row.shopPayment).length },
+        ] },
+        { name: 'Course enrollment', steps: [
+          { name: 'Course views', visitors: [...journeyBySession.values()].filter((row) => row.courseView).length },
+          { name: 'Checkout or enrollment', visitors: [...journeyBySession.values()].filter((row) => row.courseView && (row.courseCheckout || row.courseEnrolled)).length },
+          { name: 'Paid checkout completed', visitors: [...journeyBySession.values()].filter((row) => row.courseView && row.courseCheckout && row.coursePayment).length },
+        ] },
+        { name: 'Service inquiry', steps: [
+          { name: 'Inquiry or quote request', visitors: [...journeyBySession.values()].filter((row) => row.lead || row.quote).length },
+          { name: 'Quote submitted', visitors: [...journeyBySession.values()].filter((row) => row.quote).length },
+          { name: 'Quote accepted', visitors: [...journeyBySession.values()].filter((row) => row.quote && row.quoteAccepted).length },
+        ] },
+      ],
+      trackingNote: 'First-party events are recorded only after opt-in and contain action and attribution fields, not form contents. Microsoft Clarity is also enabled only after opt-in; simple automated crawler user agents are ignored. Attribution uses the first campaign or external referrer in the browser session. Visits may be undercounted when consent is declined or JavaScript/storage is blocked.',
     };
   }
 

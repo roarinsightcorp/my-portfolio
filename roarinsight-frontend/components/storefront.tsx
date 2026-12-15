@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { apiRequest, Currency, formatPrice } from "@/lib/api";
 import { CatalogViewTracker } from "@/components/catalog-view-tracker";
+import { trackAnalyticsAction } from "@/lib/analytics";
 import {
   CustomerApiError,
   customerRequest,
@@ -86,6 +87,7 @@ function AddToCartButton({ productId }: { productId: string }) {
         method: "POST",
         body: JSON.stringify({ productId, quantity: 1 }),
       });
+      trackAnalyticsAction("CART_ITEM_ADDED", { productId });
       setMessage("Added to your cart.");
     } catch (error) {
       if (error instanceof CustomerApiError && error.status === 401) {
@@ -147,6 +149,15 @@ export function ProductCatalog() {
         )
       : products;
   }, [products, search]);
+
+  useEffect(() => {
+    const term = search.trim();
+    if (term.length < 2) return;
+    const timeout = window.setTimeout(() => {
+      trackAnalyticsAction("SITE_SEARCH", { surface: "digital_products", resultCount: filtered.length });
+    }, 700);
+    return () => window.clearTimeout(timeout);
+  }, [filtered.length, search]);
 
   return (
     <CommerceFrame eyebrow="TOOLS FOR YOUR NEXT BUILD" title="Digital products. Ready when you are.">
@@ -355,6 +366,7 @@ export function CartPage() {
         },
       );
       orderCreated = true;
+      trackAnalyticsAction("CHECKOUT_STARTED", { productType: "shop", currency });
       if (result.invoice.amountDue <= 0) {
         setNotice("Order created. No payment is due.");
         await loadCart();

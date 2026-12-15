@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { apiRequest } from "@/lib/api";
+import { trackAnalyticsAction } from "@/lib/analytics";
 
 type InquiryType =
   | "PROJECT_DISCOVERY"
@@ -50,6 +51,7 @@ export function AuditInquiryForm({
         }),
       });
       setSubmittedRef(result.id || "RECEIVED");
+      trackAnalyticsAction("LEAD_SUBMITTED", { inquiryType: type, form: "website" });
       setName("");
       setEmail("");
       setPhone("");

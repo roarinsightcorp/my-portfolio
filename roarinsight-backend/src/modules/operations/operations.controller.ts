@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import {
   IsObject,
+  IsIn,
   IsOptional,
   IsString,
   MaxLength,
@@ -16,17 +17,28 @@ import { NotificationsService } from './notifications.service';
 
 class TrackEventDto {
   @ApiProperty()
-  @IsString()
+  @IsIn([
+    'PAGE_VIEW', 'VIEW', 'PRODUCT_VIEW', 'SERVICE_VIEW', 'COURSE_VIEW',
+    'PRODUCT_IMPRESSION', 'SERVICE_IMPRESSION', 'COURSE_IMPRESSION',
+    'REFERRAL', 'REFERRAL_VISIT', 'REFERRAL_CLICK', 'REFERRAL_CLICKED',
+    'RECOMMENDATION', 'RECOMMENDATION_CLICK', 'RECOMMENDATION_CLICKED',
+    'CITATION', 'CITATION_CLICK', 'CITATION_CLICKED', 'CHAT', 'CHAT_STARTED',
+    'CHAT_OPENED', 'CHAT_MESSAGE', 'REVIEW', 'REVIEW_CREATED', 'REVIEW_SUBMITTED',
+    'LEAD_SUBMITTED', 'QUOTE_SUBMITTED', 'QUOTE_ACCEPTED', 'CART_ITEM_ADDED', 'CHECKOUT_STARTED',
+    'COURSE_ENROLLED', 'PAYMENT_COMPLETED', 'CONTACT_CLICK', 'OUTBOUND_CLICK', 'SITE_SEARCH',
+  ])
   eventType: string;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   entityType?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   entityId?: string;
 
   @ApiPropertyOptional()
@@ -38,6 +50,7 @@ class TrackEventDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   path?: string;
 
   @ApiPropertyOptional()
@@ -111,7 +124,11 @@ export class OperationsController {
   trackEvent(
     @Body() dto: TrackEventDto,
     @CurrentUser('id') userId?: string,
+    @Headers('user-agent') userAgent?: string,
   ) {
+    if (/(bot|crawler|spider|headless|lighthouse|pagespeed)/i.test(userAgent ?? '')) {
+      return { ignored: true };
+    }
     return this.analyticsService.trackEvent({ ...dto, userId });
   }
 }

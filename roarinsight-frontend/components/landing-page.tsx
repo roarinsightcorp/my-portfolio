@@ -25,6 +25,7 @@ import {
   Solution,
 } from "@/lib/api";
 import { AuditInquiryModal } from "@/components/audit-inquiry";
+import { trackAnalyticsAction } from "@/lib/analytics";
 import { CatalogViewTracker } from "@/components/catalog-view-tracker";
 import { StackedFeatureTabs } from "@/components/StackedFeatureTabs";
 
@@ -449,6 +450,15 @@ export function LandingPage() {
     });
   }, [siteData, solutionFilter, solutionSearch]);
 
+  useEffect(() => {
+    const term = solutionSearch.trim();
+    if (term.length < 2 || !siteData) return;
+    const timeout = window.setTimeout(() => {
+      trackAnalyticsAction("SITE_SEARCH", { surface: "solutions", resultCount: filteredSolutions.length });
+    }, 700);
+    return () => window.clearTimeout(timeout);
+  }, [filteredSolutions.length, siteData, solutionSearch]);
+
   const hasConfiguration =
     (configMode === "solutions" && Boolean(selectedPackageId)) ||
     (configMode === "features" &&
@@ -600,6 +610,7 @@ export function LandingPage() {
           ? `Request received · ${response.quoteNumber}`
           : "Your request has been received.",
       );
+      trackAnalyticsAction("QUOTE_SUBMITTED", { solution: configMode === "solutions" ? "catalogue" : "custom" });
       event.currentTarget.reset();
     } catch (error) {
       setQuoteError(

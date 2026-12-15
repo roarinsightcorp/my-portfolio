@@ -15,22 +15,28 @@ export function CatalogViewTracker({ entityType, entityId, eventType }: Props) {
   useEffect(() => {
     const target = marker.current?.parentElement;
     if (!target) return;
+    const track = () => trackCatalogView(entityType, entityId, eventType);
     if (typeof IntersectionObserver === "undefined") {
-      trackCatalogView(entityType, entityId, eventType);
-      return;
+      track();
+      window.addEventListener("analytics-consent-change", track);
+      return () => window.removeEventListener("analytics-consent-change", track);
     }
 
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          trackCatalogView(entityType, entityId, eventType);
+          track();
           observer.disconnect();
         }
       },
       { threshold: 0.2 },
     );
     observer.observe(target);
-    return () => observer.disconnect();
+    window.addEventListener("analytics-consent-change", track);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("analytics-consent-change", track);
+    };
   }, [entityId, entityType, eventType]);
 
   return <span ref={marker} hidden aria-hidden="true" />;
