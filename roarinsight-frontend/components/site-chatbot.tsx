@@ -1,8 +1,9 @@
 "use client";
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { apiRequest } from "@/lib/api";
-import { trackAnalyticsAction } from "@/lib/analytics";
+import { getAnalyticsConsent, shouldTrackPublicPath, trackAnalyticsAction } from "@/lib/analytics";
 
 type ChatMessage = {
   id: string;
@@ -38,6 +39,8 @@ function isInquiryType(value: string): value is InquiryType {
 }
 
 export function SiteChatbot() {
+  const pathname = usePathname();
+  const [analyticsConsent, setAnalyticsConsentState] = useState<"unknown" | "accepted" | "rejected">("unknown");
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -55,6 +58,20 @@ export function SiteChatbot() {
   const [leadSent, setLeadSent] = useState(false);
   const [isSubmittingLead, setIsSubmittingLead] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const isPublicPage = shouldTrackPublicPath(pathname ?? "");
+  const canShowChatbot = isPublicPage && analyticsConsent !== "unknown";
+
+  useEffect(() => {
+    const syncConsent = () => setAnalyticsConsentState(getAnalyticsConsent());
+    syncConsent();
+    window.addEventListener("analytics-consent-change", syncConsent);
+    return () => window.removeEventListener("analytics-consent-change", syncConsent);
+  }, []);
+
+  useEffect(() => {
+    if (!canShowChatbot) setIsOpen(false);
+  }, [canShowChatbot]);
 
   useEffect(() => {
     if (isOpen) {
@@ -173,7 +190,7 @@ export function SiteChatbot() {
   }
 
   return (
-    <div className="site-chatbot">
+    canShowChatbot && <div className="site-chatbot">
       {isOpen && (
         <section
           id="site-chat-panel"

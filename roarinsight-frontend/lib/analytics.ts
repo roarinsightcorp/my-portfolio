@@ -23,6 +23,7 @@ const trackedActions = new Set([
 const privatePathPrefixes = [
   "/admin", "/account", "/author", "/instructor", "/support", "/login",
   "/register", "/change-password", "/forgot-password", "/reset-password", "/verify-email",
+  "/pay", "/checkout", "/cart",
 ];
 
 export function shouldTrackPublicPath(path: string) {

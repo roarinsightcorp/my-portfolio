@@ -1794,7 +1794,7 @@ button { color: inherit; }
   .services-final-actions .services-button-primary { width: 100%; }
 }
 
-.site-chatbot { position: fixed; right: max(20px, calc((100vw - 1200px) / 2)); bottom: 20px; z-index: 1000; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; font-family: var(--sans); }
+.site-chatbot { position: fixed; right: 16px; bottom: 68px; z-index: 1000; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; font-family: var(--sans); }
 .site-chat-panel { width: min(390px, calc(100vw - 32px)); height: min(650px, calc(100dvh - 108px)); min-height: 360px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #dce5dc; border-radius: 12px; background: #fff; box-shadow: 0 20px 70px #112c1e30; }
 .site-chat-header { min-height: 72px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #fff; background: var(--green-deep); }
 .site-chat-header > div { display: flex; align-items: center; gap: 11px; }
@@ -1833,7 +1833,7 @@ button { color: inherit; }
 .site-chat-close:focus-visible, .site-chat-contact-toggle:focus-visible, .site-chat-suggestions button:focus-visible, .site-chat-launcher:focus-visible, .site-chat-send:focus-visible { outline: 3px solid #f1a46e; outline-offset: 3px; }
 
 @media (max-width: 520px) {
-  .site-chatbot { right: 12px; bottom: 12px; gap: 8px; }
+  .site-chatbot { right: 12px; bottom: 64px; gap: 8px; }
   .site-chat-panel { width: min(390px, calc(100vw - 24px)); height: min(650px, calc(100dvh - 84px)); min-height: 300px; }
   .site-chat-header { min-height: 64px; }
 }
