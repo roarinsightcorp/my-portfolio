@@ -173,6 +173,10 @@ $ pnpm run test:cov
 
 ## Deployment
 
+### Authentication and session guardrails
+
+The owner desk sign-in proxy accepts only `ADMIN`, `SUPER_ADMIN`, and `MANAGER` roles; customer accounts cannot establish an owner desk session. API authorization continues to use the current roles loaded from the database. Sessions use role-based access-token lifetimes, inactivity timeouts, and absolute maximum lifetimes: `SUPER_ADMIN` 5-minute access / 15-minute idle / 4-hour maximum; `ADMIN` 5-minute / 30-minute / 8-hour; `MANAGER` 10-minute / 1-hour / 12-hour; `SUPPORT`, `MODERATOR`, `INSTRUCTOR`, and `AUTHOR` 15-minute / 4-hour / 24-hour; customer, student, and standard user roles 15-minute / 7-day / 30-day. When an account has multiple roles, the strictest policy applies. Unknown or newly introduced roles use the manager-grade policy until explicitly classified. Privileged owner, author, and instructor tabs also sign out and clear the displayed view after the matching idle period. The backend enforces expiration on access-token validation and refresh, so longer-lived browser cookies do not extend server sessions.
+
 ### Business intelligence analytics retention
 
 The Business Intelligence reports support 7, 30, and 90-day windows. Analytics events are retained for up to 365 days. The API removes older events at startup, every 12 hours while running, and opportunistically during event ingestion and traffic report requests. Apply the additive `AnalyticsEvent.createdAt` index migration with `pnpm exec prisma migrate deploy` against the production database before deploying the updated API.

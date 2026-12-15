@@ -5,8 +5,8 @@ const API_BASE =
   "http://localhost:3000/api/v1";
 const ACCESS_COOKIE = "roar_admin_access";
 const REFRESH_COOKIE = "roar_admin_refresh";
-const ACCESS_COOKIE_MAX_AGE = 15 * 60;
 const REFRESH_COOKIE_MAX_AGE = 7 * 24 * 60 * 60;
+const ACCESS_COOKIE_MAX_AGE = 15 * 60;
 
 type TokenPair = {
   accessToken: string;
@@ -36,6 +36,19 @@ function cookieOptions(maxAge: number) {
   };
 }
 
+function tokenCookieMaxAge(token: string, fallback: number): number {
+  try {
+    const encodedPayload = token.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/");
+    if (!encodedPayload) return fallback;
+    const paddedPayload = encodedPayload.padEnd(Math.ceil(encodedPayload.length / 4) * 4, "=");
+    const payload = JSON.parse(atob(paddedPayload)) as { exp?: unknown };
+    if (typeof payload.exp !== "number") return fallback;
+    return Math.max(0, Math.floor(payload.exp - Date.now() / 1000));
+  } catch {
+    return fallback;
+  }
+}
+
 function clearAuthCookies(response: NextResponse) {
   response.headers.set("Cache-Control", "no-store");
   response.cookies.set(ACCESS_COOKIE, "", { ...cookieOptions(0), maxAge: 0 });
@@ -48,12 +61,12 @@ function setAuthCookies(response: NextResponse, tokens: TokenPair) {
   response.cookies.set(
     ACCESS_COOKIE,
     tokens.accessToken,
-    cookieOptions(ACCESS_COOKIE_MAX_AGE),
+    cookieOptions(tokenCookieMaxAge(tokens.accessToken, ACCESS_COOKIE_MAX_AGE)),
   );
   response.cookies.set(
     REFRESH_COOKIE,
     tokens.refreshToken,
-    cookieOptions(REFRESH_COOKIE_MAX_AGE),
+    cookieOptions(tokenCookieMaxAge(tokens.refreshToken, REFRESH_COOKIE_MAX_AGE)),
   );
   return response;
 }

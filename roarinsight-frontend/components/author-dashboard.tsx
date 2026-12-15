@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { apiRequest } from "@/lib/api";
 import { customerRequest } from "@/lib/customer-api";
+import { usePrivilegedSessionGuard, useRequiredRoleSession } from "@/lib/privileged-session-guard";
 
 type Category = {
   id: string;
@@ -58,6 +59,8 @@ function slugFromTitle(value: string) {
 }
 
 export function AuthorDashboardPage() {
+  const access = useRequiredRoleSession(["AUTHOR"]);
+  usePrivilegedSessionGuard(access.roles, { endpoint: "/api/auth/logout" });
   const [articles, setArticles] = useState<Article[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [draft, setDraft] = useState<ArticleDraft>(emptyDraft);
@@ -86,8 +89,8 @@ export function AuthorDashboardPage() {
   }, []);
 
   useEffect(() => {
-    void loadArticles();
-  }, [loadArticles]);
+    if (access.status === "allowed") void loadArticles();
+  }, [access.status, loadArticles]);
 
   function editArticle(article: Article) {
     setEditingId(article.id);
@@ -165,6 +168,8 @@ export function AuthorDashboardPage() {
 
   const publishedCount = articles.filter((article) => article.status === "PUBLISHED").length;
   const totalViews = articles.reduce((total, article) => total + article.views, 0);
+
+  if (access.status !== "allowed") return <main className="portal-page"><p role="status">Checking author access…</p></main>;
 
   return (
     <main className="portal-page">

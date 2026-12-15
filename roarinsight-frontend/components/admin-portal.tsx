@@ -12,6 +12,7 @@ import {
 } from "@/components/admin-operations-panels";
 import { adminRequest } from "@/lib/admin-api";
 import { PaymentProviderSettings } from "@/components/payment-provider-settings";
+import { usePrivilegedSessionGuard } from "@/lib/privileged-session-guard";
 
 type AdminUser = {
   id?: string;
@@ -187,6 +188,7 @@ function StatusPill({ value }: { value: string }) {
 
 export function AdminPortal() {
   const [user, setUser] = useState<AdminUser | null>(null);
+  usePrivilegedSessionGuard(user?.roles ?? [], { endpoint: "/api/admin/logout" });
   const [data, setData] = useState<PortalData | null>(null);
   const [activeTab, setActiveTab] = useState<PortalTab>("overview");
   const [loginLoading, setLoginLoading] = useState(true);

@@ -225,7 +225,7 @@ export class AuthService {
       refreshTokenHash,
       accessTokenId: issued.accessTokenId,
       refreshTokenId: issued.refreshTokenId,
-      expiresAt: issued.refreshExpiresAt,
+      expiresAt: this.tokenService.getSessionExpiry(roles, new Date()),
       ipAddress: meta?.ipAddress,
       userAgent: meta?.userAgent,
     });
@@ -294,6 +294,15 @@ export class AuthService {
       .filter((ur) => !ur.deletedAt && !ur.role.deletedAt)
       .map((ur) => ur.role.name);
 
+    const sessionExpiresAt = this.tokenService.getSessionExpiry(
+      roles,
+      session.createdAt,
+    );
+    if (sessionExpiresAt <= new Date()) {
+      await this.sessionsService.revokeSession(sessionId);
+      throw new UnauthorizedException('Session reached its maximum lifetime. Sign in again.');
+    }
+
     const issued = await this.tokenService.generateTokenPair({
       userId: userWithRoles.id,
       email: userWithRoles.email,
@@ -311,7 +320,7 @@ export class AuthService {
       refreshTokenHash: newRefreshHash,
       accessTokenId: issued.accessTokenId,
       refreshTokenId: issued.refreshTokenId,
-      expiresAt: issued.refreshExpiresAt,
+      expiresAt: sessionExpiresAt,
     });
 
     return issued.tokens;

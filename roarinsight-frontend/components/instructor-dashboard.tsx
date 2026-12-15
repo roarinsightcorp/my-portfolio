@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { customerRequest } from "@/lib/customer-api";
+import { usePrivilegedSessionGuard, useRequiredRoleSession } from "@/lib/privileged-session-guard";
 
 type Lesson = {
   id: string;
@@ -449,6 +450,8 @@ function SubmissionCard({
 }
 
 export function InstructorDashboardPage() {
+  const access = useRequiredRoleSession(["INSTRUCTOR"]);
+  usePrivilegedSessionGuard(access.roles, { endpoint: "/api/auth/logout" });
   const [courses, setCourses] = useState<InstructorCourse[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [courseDraft, setCourseDraft] = useState<CourseDraft>({
@@ -481,8 +484,8 @@ export function InstructorDashboardPage() {
   }, []);
 
   useEffect(() => {
-    void loadWorkspace();
-  }, [loadWorkspace]);
+    if (access.status === "allowed") void loadWorkspace();
+  }, [access.status, loadWorkspace]);
 
   async function createCourse(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -664,6 +667,8 @@ export function InstructorDashboardPage() {
 
   const learnerCount = courses.reduce((total, course) => total + course._count.enrollments, 0);
   const pendingCount = submissions.filter((submission) => submission.status !== "GRADED").length;
+
+  if (access.status !== "allowed") return <main className="portal-page"><p role="status">Checking instructor access…</p></main>;
 
   return (
     <main className="portal-page">

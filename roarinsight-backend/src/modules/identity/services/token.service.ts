@@ -16,6 +16,33 @@ export interface IssueTokensInput {
   sessionId: string;
 }
 
+export interface SessionSecurityPolicy {
+  accessTokenTtl: string;
+  idleTimeoutMs: number;
+  absoluteLifetimeMs: number;
+}
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+const SESSION_POLICIES: Record<string, SessionSecurityPolicy> = {
+  SUPER_ADMIN: { accessTokenTtl: '5m', idleTimeoutMs: 15 * MINUTE, absoluteLifetimeMs: 4 * HOUR },
+  ADMIN: { accessTokenTtl: '5m', idleTimeoutMs: 30 * MINUTE, absoluteLifetimeMs: 8 * HOUR },
+  MANAGER: { accessTokenTtl: '10m', idleTimeoutMs: HOUR, absoluteLifetimeMs: 12 * HOUR },
+  SUPPORT: { accessTokenTtl: '15m', idleTimeoutMs: 4 * HOUR, absoluteLifetimeMs: DAY },
+  MODERATOR: { accessTokenTtl: '15m', idleTimeoutMs: 4 * HOUR, absoluteLifetimeMs: DAY },
+  INSTRUCTOR: { accessTokenTtl: '15m', idleTimeoutMs: 4 * HOUR, absoluteLifetimeMs: DAY },
+  AUTHOR: { accessTokenTtl: '15m', idleTimeoutMs: 4 * HOUR, absoluteLifetimeMs: DAY },
+  CUSTOMER: { accessTokenTtl: '15m', idleTimeoutMs: 7 * DAY, absoluteLifetimeMs: 30 * DAY },
+  STUDENT: { accessTokenTtl: '15m', idleTimeoutMs: 7 * DAY, absoluteLifetimeMs: 30 * DAY },
+  USER: { accessTokenTtl: '15m', idleTimeoutMs: 7 * DAY, absoluteLifetimeMs: 30 * DAY },
+};
+
+// Unknown or newly introduced roles get a short, management-grade baseline
+// until an explicit sensitivity policy is assigned.
+const DEFAULT_SESSION_POLICY = SESSION_POLICIES.MANAGER;
+
 @Injectable()
 export class TokenService {
   constructor(
@@ -32,10 +59,9 @@ export class TokenService {
     const accessTokenId = randomUUID();
     const refreshTokenId = randomUUID();
 
-    const accessExpiresIn =
-      this.configService.get<string>('jwt.expiresIn') ?? '15m';
-    const refreshExpiresIn =
-      this.configService.get<string>('jwt.refreshExpiresIn') ?? '7d';
+    const policy = this.getSessionPolicy(input.roles);
+    const accessExpiresIn = policy.accessTokenTtl;
+    const refreshExpiresIn = `${Math.floor(policy.idleTimeoutMs / MINUTE)}m`;
 
     const accessPayload: JwtPayload = {
       sub: input.userId,
@@ -70,6 +96,24 @@ export class TokenService {
       refreshTokenId,
       refreshExpiresAt: this.computeExpiryDate(refreshExpiresIn),
     };
+  }
+
+  getSessionPolicy(roles: string[]): SessionSecurityPolicy {
+    // If a user has several roles, enforce the strictest applicable policy.
+    const policies = roles
+      .map((role) => SESSION_POLICIES[role])
+      .filter((policy): policy is SessionSecurityPolicy => Boolean(policy));
+    return policies.reduce(
+      (strictest, policy) => policy.absoluteLifetimeMs < strictest.absoluteLifetimeMs ? policy : strictest,
+      DEFAULT_SESSION_POLICY,
+    );
+  }
+
+  getSessionExpiry(roles: string[], createdAt: Date, now = new Date()): Date {
+    const policy = this.getSessionPolicy(roles);
+    const idleExpiry = now.getTime() + policy.idleTimeoutMs;
+    const absoluteExpiry = createdAt.getTime() + policy.absoluteLifetimeMs;
+    return new Date(Math.min(idleExpiry, absoluteExpiry));
   }
 
   private computeExpiryDate(duration: string): Date {
