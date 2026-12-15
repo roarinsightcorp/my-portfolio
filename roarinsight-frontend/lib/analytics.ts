@@ -35,11 +35,11 @@ function classifySource(url: URL | null): string {
   const source = cleanCampaignValue(url.searchParams.get("utm_source"))?.toLowerCase() ?? "";
   const ref = `${source} ${host}`;
   if (/instagram|(^|\W)ig(\W|$)|l\.instagram/.test(ref)) return "instagram";
-  if (/facebook|(^|\W)fb(\W|$)|fb\.com|fbclid|meta/.test(ref)) return "facebook";
+  if (/facebook|(^|\W)fb(\W|$)|fb\.com|meta/.test(ref) || url.searchParams.has("fbclid")) return "facebook";
   if (/(^|\W)x(\W|$)|twitter|t\.co/.test(ref)) return "x";
-  if (/tiktok|(^|\W)tt(\W|$)|vm\.tiktok/.test(ref)) return "tiktok";
+  if (/tiktok|(^|\W)tt(\W|$)|vm\.tiktok/.test(ref) || url.searchParams.has("ttclid")) return "tiktok";
   if (/youtube|youtu\.be|(^|\W)yt(\W|$)/.test(ref)) return "youtube";
-  if (/linkedin|(^|\W)li(\W|$)/.test(ref)) return "linkedin";
+  if (/linkedin|(^|\W)li(\W|$)/.test(ref) || url.searchParams.has("li_fat_id")) return "linkedin";
   if (/google|bing|yahoo|duckduckgo|search/.test(ref) || url.searchParams.has("gclid")) return "organic_search";
   if (source) return source.replace(/[^a-z0-9_-]/g, "").slice(0, 60) || "campaign";
   return "referral";
@@ -51,7 +51,7 @@ function classifySource(url: URL | null): string {
 export function primeAnalyticsAttribution() {
   if (typeof window === "undefined" || pendingFirstTouch) return;
   const params = new URLSearchParams(window.location.search);
-  const hasCampaign = ["utm_source", "utm_medium", "utm_campaign"].some((key) => params.has(key));
+  const hasCampaign = ["utm_source", "utm_medium", "utm_campaign", "fbclid", "ttclid", "twclid", "li_fat_id", "gclid"].some((key) => params.has(key));
   let referrer: URL | null = null;
   try {
     const parsed = new URL(document.referrer);
@@ -84,7 +84,7 @@ function safeAnalyticsPath(path: string) {
 function currentAttribution() {
   primeAnalyticsAttribution();
   const params = new URLSearchParams(window.location.search);
-  const hasCampaign = ["utm_source", "utm_medium", "utm_campaign"].some((key) => params.has(key));
+  const hasCampaign = ["utm_source", "utm_medium", "utm_campaign", "fbclid", "ttclid", "twclid", "li_fat_id", "gclid"].some((key) => params.has(key));
   let stored: Record<string, string> = {};
   try { stored = JSON.parse(window.sessionStorage.getItem(attributionKey) ?? "{}"); } catch { /* ignore invalid storage */ }
   if (!stored.landingPage) stored = inMemoryAttribution;
