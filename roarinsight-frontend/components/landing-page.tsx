@@ -661,23 +661,12 @@ export function LandingPage() {
         </button>
         <nav className={menuOpen ? "nav-links nav-open" : "nav-links"}>
           <a href="#home" onClick={() => setMenuOpen(false)}>Home</a>
-          <a href="#work" onClick={() => setMenuOpen(false)}>What we do</a>
-          <a href="#projects" onClick={() => setMenuOpen(false)}>Selected work</a>
-          <a href="#configure" onClick={() => setMenuOpen(false)}>Solutions</a>
-          <Link href="/articles" onClick={() => setMenuOpen(false)}>Journal</Link>
-          <Link href="/shop" onClick={() => setMenuOpen(false)}>Shop</Link>
+          <Link href="/services" onClick={() => setMenuOpen(false)}>Services</Link>
+          <Link href="/products" onClick={() => setMenuOpen(false)}>Products</Link>
           <Link href="/academy" onClick={() => setMenuOpen(false)}>Academy</Link>
-          <a className="nav-account" href="/login" onClick={() => setMenuOpen(false)}>Sign in</a>
-          <button
-            type="button"
-            className="nav-cta"
-            onClick={() => {
-              setMenuOpen(false);
-              setAuditModalOpen(true);
-            }}
-          >
-            Free 15-minute audit <Icon name="arrow" size={16} />
-          </button>
+          <Link href="/company" onClick={() => setMenuOpen(false)}>Company</Link>
+          <Link className="nav-account" href="/login" onClick={() => setMenuOpen(false)}>Sign in</Link>
+          <Link className="nav-cta" href="/contact" onClick={() => setMenuOpen(false)}>Get a quote <Icon name="arrow" size={16} /></Link>
         </nav>
       </header>
 

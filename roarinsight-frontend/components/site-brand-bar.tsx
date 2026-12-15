@@ -12,6 +12,7 @@ type ClarityWindow = Window & { clarity?: ClarityFn };
 export function SiteBrandBar() {
   const pathname = usePathname();
   const [consent, setConsent] = useState<"unknown" | "accepted" | "rejected">("unknown");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     primeAnalyticsAttribution();
@@ -19,6 +20,7 @@ export function SiteBrandBar() {
   }, [pathname]);
 
   useEffect(() => setConsent(getAnalyticsConsent()), []);
+
 
   useEffect(() => {
     const clarityWindow = window as ClarityWindow;
@@ -66,9 +68,18 @@ export function SiteBrandBar() {
     return () => document.removeEventListener("click", recordLinkClick);
   }, []);
 
+  const showNavigation = pathname !== "/" && ![
+    "/admin", "/account", "/author", "/instructor", "/support", "/login",
+    "/register", "/change-password", "/forgot-password", "/reset-password",
+    "/verify-email", "/pay", "/checkout", "/cart",
+  ].some((prefix) => pathname === prefix || pathname?.startsWith(`${prefix}/`));
+  const isActive = (href: string) => href === "/"
+    ? pathname === "/"
+    : pathname === href || pathname?.startsWith(`${href}/`);
+
   return (
     <>
-      {pathname !== "/" && <header className="site-brand-bar">
+      {showNavigation && <header className="site-brand-bar">
         <Link className="site-brand-bar-link" href="/" aria-label="RoarInsightCorp home">
           <Image
             src="/images/logo.png"
@@ -83,6 +94,29 @@ export function SiteBrandBar() {
             <small>Build the Future.</small>
           </span>
         </Link>
+        <button
+          className="site-nav-toggle"
+          type="button"
+          aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+          aria-expanded={menuOpen}
+          aria-controls="site-primary-navigation"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          {menuOpen ? "Close" : "Menu"}
+        </button>
+        <nav id="site-primary-navigation" className={menuOpen ? "site-primary-nav site-primary-nav-open" : "site-primary-nav"} aria-label="Main navigation">
+          <div className="site-primary-links">
+            <Link href="/" onClick={() => setMenuOpen(false)} aria-current={isActive("/") ? "page" : undefined}>Home</Link>
+            <Link href="/services" onClick={() => setMenuOpen(false)} aria-current={isActive("/services") ? "page" : undefined}>Services</Link>
+            <Link href="/products" onClick={() => setMenuOpen(false)} aria-current={isActive("/products") || isActive("/shop") ? "page" : undefined}>Products</Link>
+            <Link href="/academy" onClick={() => setMenuOpen(false)} aria-current={isActive("/academy") ? "page" : undefined}>Academy</Link>
+            <Link href="/company" onClick={() => setMenuOpen(false)} aria-current={isActive("/company") ? "page" : undefined}>Company</Link>
+          </div>
+          <div className="site-primary-actions">
+            <Link className="site-sign-in" href="/login" onClick={() => setMenuOpen(false)}>Sign in</Link>
+            <Link className="site-quote-link" href="/contact" onClick={() => setMenuOpen(false)}>Get a quote <span aria-hidden="true">↗</span></Link>
+          </div>
+        </nav>
       </header>}
       {consent === "unknown" && shouldTrackPublicPath(pathname ?? "") && <aside role="region" aria-label="Analytics preference" style={{ position: "fixed", zIndex: 1000, right: 16, bottom: 16, width: "min(440px, calc(100% - 32px))", padding: 18, border: "1px solid #d8e2da", borderRadius: 12, background: "#fff", color: "#18372d", boxShadow: "0 12px 40px #10241f24" }}>
         <strong style={{ display: "block", marginBottom: 6 }}>Help us improve the site</strong>
