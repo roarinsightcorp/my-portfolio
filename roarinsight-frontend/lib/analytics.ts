@@ -27,7 +27,8 @@ const privatePathPrefixes = [
 ];
 
 export function shouldTrackPublicPath(path: string) {
-  return !path.startsWith("/api") && !privatePathPrefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+  const isPrivateLearningPath = /^\/academy\/[^/]+\/learn(?:\/|$)/.test(path);
+  return !path.startsWith("/api") && !isPrivateLearningPath && !privatePathPrefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
 
 function classifySource(url: URL | null): string {

@@ -37,21 +37,6 @@ function price(product: Product, currency: Currency) {
   return sale ?? normal;
 }
 
-function StoreHeader() {
-  return (
-    <header className="commerce-header">
-      <Link href="/" className="commerce-brand">RoarInsight<span>COMMERCE</span></Link>
-      <nav aria-label="Commerce navigation">
-        <Link href="/">Home</Link>
-        <Link href="/shop">Digital shop</Link>
-        <Link href="/academy">Academy</Link>
-        <Link href="/cart">Cart</Link>
-        <Link href="/account">Account</Link>
-      </nav>
-    </header>
-  );
-}
-
 function CommerceFrame({
   eyebrow,
   title,
@@ -63,7 +48,6 @@ function CommerceFrame({
 }) {
   return (
     <main className="commerce-page">
-      <StoreHeader />
       <section className="commerce-shell">
         <p className="commerce-eyebrow">{eyebrow}</p>
         <h1 className="commerce-title">{title}</h1>

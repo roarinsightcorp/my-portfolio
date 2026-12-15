@@ -589,7 +589,7 @@ export function AccountDashboardPage() {
                   <p>No orders are linked to this account yet.</p>
                   <div className="portal-empty-actions">
                     <Link className="portal-inline-link" href="/shop">Browse digital products <span aria-hidden="true">↗</span></Link>
-                    <Link className="portal-inline-link" href="/#configure">Plan a solution <span aria-hidden="true">↗</span></Link>
+                    <Link className="portal-inline-link" href="/contact">Plan a solution <span aria-hidden="true">↗</span></Link>
                   </div>
                 </div>
               )}

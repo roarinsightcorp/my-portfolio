@@ -131,7 +131,7 @@ export function SiteBrandBar() {
     return () => document.removeEventListener("click", recordLinkClick);
   }, []);
 
-  const showNavigation = pathname !== "/" && ![
+  const showNavigation = pathname != null && !/^\/academy\/[^/]+\/learn(?:\/|$)/.test(pathname) && ![
     "/admin", "/account", "/author", "/instructor", "/support", "/login",
     "/register", "/change-password", "/forgot-password", "/reset-password",
     "/verify-email", "/pay", "/checkout", "/cart",

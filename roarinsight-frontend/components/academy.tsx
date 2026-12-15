@@ -105,15 +105,7 @@ export function AcademyPage() {
 
   return (
     <main className="commerce-page">
-      <header className="commerce-header">
-        <Link href="/" className="commerce-brand">RoarInsight<span>FUTURE TECH ACADEMY</span></Link>
-        <nav aria-label="Academy navigation">
-          <Link href="/">Home</Link>
-          <Link href="/shop">Digital shop</Link>
-          <Link href="/cart">Cart</Link>
-          <Link href="/account">Account</Link>
-        </nav>
-      </header>
+
       <section className="commerce-shell">
         <p className="commerce-eyebrow">LEARN BY BUILDING</p>
         <h1 className="commerce-title">Skills for what comes next.</h1>

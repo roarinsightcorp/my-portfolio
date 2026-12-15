@@ -90,18 +90,7 @@ export function ArticlesJournalPage() {
 
   return (
     <main className="commerce-page">
-      <header className="commerce-header">
-        <Link href="/" className="commerce-brand">
-          RoarInsight<span>JOURNAL &amp; FIELD NOTES</span>
-        </Link>
-        <nav aria-label="Journal navigation">
-          <Link href="/">Home</Link>
-          <Link href="/services">Services</Link>
-          <Link href="/academy">Academy</Link>
-          <Link href="/shop">Shop</Link>
-          <Link href="/contact">Contact</Link>
-        </nav>
-      </header>
+
 
       <div className="commerce-shell">
         <p className="commerce-eyebrow">ROARINSIGHT JOURNAL</p>

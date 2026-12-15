@@ -42,15 +42,7 @@ export default async function ProductDetailPage({
 
   return (
     <main className="commerce-page">
-      <header className="commerce-header">
-        <Link href="/" className="commerce-brand">
-          RoarInsight<span>PRODUCTS</span>
-        </Link>
-        <nav aria-label="Product navigation">
-          <Link href="/products">All products</Link>
-          <Link href="/account">Account</Link>
-        </nav>
-      </header>
+
       <section className="products-shell">
         <IntegratedProductDetail slug={slug} />
       </section>

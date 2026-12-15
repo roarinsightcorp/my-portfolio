@@ -55,19 +55,7 @@ export default async function ServiceDetailPage({
 
   return (
     <main className="services-page service-detail-page">
-      <header className="commerce-header">
-        <Link href="/" className="commerce-brand">
-          RoarInsightCorp<span>BUILD THE FUTURE</span>
-        </Link>
-        <nav aria-label="Service navigation">
-          <Link href="/">Home</Link>
-          <Link href="/services">Services</Link>
-          <Link href="/#projects">Selected work</Link>
-          <Link className="services-nav-cta" href="/contact">
-            Start a project <span aria-hidden="true">↗</span>
-          </Link>
-        </nav>
-      </header>
+
 
       <section className="services-hero service-detail-hero">
         <div className="services-hero-inner">

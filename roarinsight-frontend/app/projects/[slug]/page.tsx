@@ -31,17 +31,7 @@ export default async function ProjectCaseStudyPage({ params }: Props) {
 
   return (
     <main className="commerce-page">
-      <header className="commerce-header">
-        <Link href="/" className="commerce-brand">
-          RoarInsight<span>SELECTED WORK</span>
-        </Link>
-        <nav aria-label="Case study navigation">
-          <Link href="/">Home</Link>
-          <Link href="/#projects">All projects</Link>
-          <Link href="/services">Services</Link>
-          <Link href="/contact">Start a project</Link>
-        </nav>
-      </header>
+
 
       <div className="commerce-shell journal-detail-shell">
         <Link className="learning-back-link" href="/#projects">
@@ -84,7 +74,7 @@ export default async function ProjectCaseStudyPage({ params }: Props) {
           )}
 
           <div className="commerce-return-actions" style={{ justifyContent: "flex-start", marginTop: 28 }}>
-            <Link className="commerce-button" href="/#configure">
+            <Link className="commerce-button" href="/contact">
               Configure a similar build
             </Link>
             <Link className="admin-secondary-button" href="/contact">

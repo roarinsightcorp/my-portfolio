@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { apiRequest } from "@/lib/api";
 
 type VerifiedCertificate = {
@@ -62,17 +61,7 @@ export function CertificateVerifier({ initialCode = "" }: { initialCode?: string
 
   return (
     <main className="commerce-page">
-      <header className="commerce-header">
-        <Link href="/" className="commerce-brand">
-          RoarInsight<span>FUTURE TECH ACADEMY</span>
-        </Link>
-        <nav aria-label="Verification navigation">
-          <Link href="/">Home</Link>
-          <Link href="/academy">Academy</Link>
-          <Link href="/articles">Journal</Link>
-          <Link href="/account">Account</Link>
-        </nav>
-      </header>
+
 
       <div className="commerce-shell journal-detail-shell">
         <p className="commerce-eyebrow">CREDENTIAL VERIFICATION</p>

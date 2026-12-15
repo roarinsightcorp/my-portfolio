@@ -401,7 +401,7 @@ export function CustomerCommercePage() {
           </RecordList>
         )}
         <div className="commerce-bottom-links">
-          <Link href="/#configure">Request a quote ↗</Link>
+          <Link href="/contact">Request a quote ↗</Link>
           <Link href="/shop">Browse products ↗</Link>
         </div>
       </section>

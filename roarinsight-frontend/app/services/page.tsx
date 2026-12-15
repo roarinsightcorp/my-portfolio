@@ -139,18 +139,7 @@ const serviceCatalogSchema = {
 export default function ServicesPage() {
   return (
     <main className="services-page">
-      <header className="commerce-header">
-        <Link href="/" className="commerce-brand">
-          RoarInsightCorp<span>BUILD THE FUTURE</span>
-        </Link>
-        <nav aria-label="Main navigation">
-          <Link href="/">Home</Link>
-          <Link href="/services">Services</Link>
-          <Link href="/shop">Digital shop</Link>
-          <Link href="/academy">Future Tech Academy</Link>
-          <Link className="services-nav-cta" href="/#configure">Start a project <span aria-hidden="true">↗</span></Link>
-        </nav>
-      </header>
+
       <section className="services-hero">
         <div className="services-hero-inner">
           <div className="services-hero-copy">
@@ -161,7 +150,7 @@ export default function ServicesPage() {
               around the real needs of Nigerian businesses and organizations.
             </p>
             <div className="services-hero-actions">
-              <Link className="services-button-primary" href="/#configure">
+              <Link className="services-button-primary" href="/contact">
                 Let&apos;s shape your solution <span aria-hidden="true">↗</span>
               </Link>
               <Link className="services-button-quiet" href="#capabilities">
@@ -286,7 +275,7 @@ export default function ServicesPage() {
             <p>Tell us what you&apos;re working through. We&apos;ll help you find a practical place to begin.</p>
           </div>
           <div className="services-final-actions">
-            <Link className="services-button-primary" href="/#configure">
+            <Link className="services-button-primary" href="/contact">
               Talk through your idea <span aria-hidden="true">↗</span>
             </Link>
             <Link className="services-button-quiet" href="/academy">

@@ -66,17 +66,7 @@ export default async function CourseOverviewPage({
 
   return (
     <main className="commerce-page">
-      <header className="commerce-header">
-        <Link href="/" className="commerce-brand">
-          RoarInsightCorp<span>FUTURE TECH ACADEMY</span>
-        </Link>
-        <nav aria-label="Academy navigation">
-          <Link href="/">Home</Link>
-          <Link href="/services">Services</Link>
-          <Link href="/academy">All courses</Link>
-          <Link href="/shop">Digital shop</Link>
-        </nav>
-      </header>
+
       <article className="commerce-shell">
         <p className="commerce-eyebrow">
           {course.track} · {course.level}

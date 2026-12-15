@@ -339,7 +339,7 @@ function getSolutionGroup(solution: Solution): string {
   return "Business systems";
 }
 
-export function LandingPage() {
+export function LandingPage({ configuratorOnly = false }: { configuratorOnly?: boolean }) {
   const [siteData, setSiteData] = useState<SiteData | null>(null);
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -434,6 +434,10 @@ export function LandingPage() {
       ) ?? null,
     [selectedSolution, selectedPackageId],
   );
+
+  const selectedPreviewAddons = selectedSolution?.addons.filter((addon) => selectedAddonIds.includes(addon.id)) ?? [];
+  const selectedPreviewFeatures = (siteData?.categories ?? []).flatMap((category) => category.features).filter((feature) => selectedFeatureIds.includes(feature.id));
+  const selectedPreviewServices = (siteData?.professionalServices ?? []).filter((service) => selectedServiceIds.includes(service.id));
 
   const filteredSolutions = useMemo(() => {
     const query = solutionSearch.trim().toLowerCase();
@@ -628,7 +632,7 @@ export function LandingPage() {
   const email = "info@roarinsightcorp.com";
 
   return (
-    <main>
+    <main className={configuratorOnly ? "landing-configurator-only" : undefined}>
       <div className="topline">
         <span>Technology for people doing real things</span>
         <a href={`mailto:${email}`}>
@@ -920,10 +924,10 @@ export function LandingPage() {
         <div className="section-shell">
           <div className="configure-intro">
             <div>
-              <div className="eyebrow">A STARTING POINT, NOT A STRAITJACKET</div>
-              <h2>Choose what matters.<br /><em>We’ll shape the rest.</em></h2>
+              <div className="eyebrow">SOLUTION CONFIGURATOR</div>
+              <h2>Shape the solution.<br /><em>Preview the build.</em></h2>
             </div>
-            <p>Pick a solution, then tune the scope. Or start from a blank canvas and combine the capabilities you need.</p>
+            <p>Choose a starting solution or build from individual capabilities. Your live preview and estimate update as you shape the scope.</p>
           </div>
 
           <div className="config-workspace">
@@ -1117,6 +1121,31 @@ export function LandingPage() {
                   {(["NGN", "USD"] as Currency[]).map((item) => (
                     <button key={item} type="button" className={currency === item ? "currency-active" : ""} onClick={() => setCurrency(item)}>{item}</button>
                   ))}
+                </div>
+              </div>
+              <div className="config-preview" aria-live="polite">
+                <div className="config-preview-visual" aria-hidden="true">
+                  <i className="config-preview-orbit config-preview-orbit-one" />
+                  <i className="config-preview-orbit config-preview-orbit-two" />
+                  <span><Icon name={configMode === "solutions" ? "layers" : "automation"} size={22} /></span>
+                </div>
+                <div className="config-preview-copy">
+                  <div className="eyebrow">LIVE BUILD PREVIEW</div>
+                  <strong>{configMode === "solutions" ? selectedSolution?.name || "Choose a solution" : "Custom solution"}</strong>
+                  <p>{configMode === "solutions"
+                    ? selectedSolution
+                      ? selectedPackage?.name || "Choose a package to shape the scope"
+                      : "Your preview updates as you choose a solution and package."
+                    : selectedFeatureIds.length + selectedServiceIds.length > 0
+                      ? `${selectedFeatureIds.length + selectedServiceIds.length} items selected for your build.`
+                      : "Start with the capabilities and services your team needs."}</p>
+                  <div className="config-preview-items">
+                    {(configMode === "solutions"
+                      ? [selectedPackage?.name, ...(selectedSolution?.coreFeatures.slice(0, 2) ?? []), ...selectedPreviewAddons.map((addon) => addon.name)]
+                      : [...selectedPreviewFeatures.map((feature) => feature.name), ...selectedPreviewServices.map((service) => service.name)]
+                    ).filter((item): item is string => Boolean(item)).slice(0, 4).map((item) => <span key={item}>{item}</span>)}
+                    {!hasConfiguration && <span className="config-preview-empty">Choose options to see them here</span>}
+                  </div>
                 </div>
               </div>
               <div className="estimate-content">

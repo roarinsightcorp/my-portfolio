@@ -83,7 +83,15 @@ export function LandingPageRedesign() {
             <h1 id="home-title">Cut the busywork.<br /><em>Connect what matters.</em></h1>
             <p className="home-hero-lede">Practical technology for the problems slowing your business down. Start with one bottleneck; shape the solution around your team.</p>
             <div className="home-hero-actions">
-              <a className="home-button home-button-lime" href="#problems">Find your solution <span aria-hidden="true">↓</span></a>
+              <Link
+                className="home-button home-button-lime"
+                href="/configurator"
+                onClick={() => {
+                  try { sessionStorage.setItem("ri_configurator_entry", String(Date.now())); } catch { /* the configurator route will redirect if session storage is unavailable */ }
+                }}
+              >
+                Find your solution <span aria-hidden="true">↗</span>
+              </Link>
               <button className="home-button home-button-outline" type="button" onClick={() => setAuditOpen(true)}>Book a 15-minute audit</button>
             </div>
             <p className="home-hero-note">Clear scope. Practical builds. A handover your team can use.</p>

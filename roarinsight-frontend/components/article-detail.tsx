@@ -94,17 +94,7 @@ export function ArticleDetailPage() {
 
   return (
     <main className="commerce-page">
-      <header className="commerce-header">
-        <Link href="/" className="commerce-brand">
-          RoarInsight<span>JOURNAL &amp; FIELD NOTES</span>
-        </Link>
-        <nav aria-label="Article navigation">
-          <Link href="/">Home</Link>
-          <Link href="/articles">All articles</Link>
-          <Link href="/academy">Academy</Link>
-          <Link href="/contact">Contact</Link>
-        </nav>
-      </header>
+
 
       <div className="commerce-shell journal-detail-shell">
         <Link className="learning-back-link" href="/articles">

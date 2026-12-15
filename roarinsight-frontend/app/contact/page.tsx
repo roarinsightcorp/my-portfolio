@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AuditInquiryForm } from "@/components/audit-inquiry";
 
 export const metadata: Metadata = {
@@ -12,18 +11,7 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <main className="commerce-page">
-      <header className="commerce-header">
-        <Link href="/" className="commerce-brand">
-          RoarInsight<span>CONTACT &amp; DISCOVERY</span>
-        </Link>
-        <nav aria-label="Contact navigation">
-          <Link href="/">Home</Link>
-          <Link href="/services">Services</Link>
-          <Link href="/articles">Journal</Link>
-          <Link href="/academy">Academy</Link>
-          <Link href="/shop">Shop</Link>
-        </nav>
-      </header>
+
 
       <div className="commerce-shell journal-detail-shell">
         <p className="commerce-eyebrow">START A CONVERSATION</p>
