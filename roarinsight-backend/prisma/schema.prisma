@@ -1335,5 +1335,6 @@ model AnalyticsEvent {
   createdAt  DateTime @default(now())
 
   @@index([eventType, createdAt])
+  @@index([createdAt])
   @@index([entityType, entityId])
 }

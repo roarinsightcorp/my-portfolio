@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PaymentStatus } from '../../../generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 
@@ -80,8 +80,40 @@ function pearsonCorrelation(left: number[], right: number[]): number | null {
 }
 
 @Injectable()
-export class AnalyticsService {
+export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(AnalyticsService.name);
+  private lastRetentionSweepAt = 0;
+  private readonly retentionDays = 365;
+  private retentionTimer?: NodeJS.Timeout;
+
   constructor(private readonly prisma: PrismaService) {}
+
+  onModuleInit() {
+    void this.expireOldEvents();
+    this.retentionTimer = setInterval(() => void this.expireOldEvents(), 12 * 60 * 60 * 1000);
+    this.retentionTimer.unref();
+  }
+
+  onModuleDestroy() {
+    if (this.retentionTimer) clearInterval(this.retentionTimer);
+  }
+
+  private async expireOldEvents() {
+    const now = Date.now();
+    if (now - this.lastRetentionSweepAt < 12 * 60 * 60 * 1000) return;
+    this.lastRetentionSweepAt = now;
+    const expiresBefore = new Date(now - this.retentionDays * 24 * 60 * 60 * 1000);
+    try {
+      const result = await this.prisma.analyticsEvent.deleteMany({
+        where: { createdAt: { lt: expiresBefore } },
+      });
+      if (result.count > 0) {
+        this.logger.log(`Removed ${result.count} analytics events older than ${this.retentionDays} days.`);
+      }
+    } catch (error) {
+      this.logger.warn(`Analytics retention cleanup failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    }
+  }
 
   async trackEvent(input: {
     eventType: string;
@@ -92,6 +124,7 @@ export class AnalyticsService {
     path?: string;
     metadata?: Record<string, unknown>;
   }) {
+    await this.expireOldEvents();
     if (input.metadata && Buffer.byteLength(JSON.stringify(input.metadata), 'utf8') > 4096) {
       throw new BadRequestException('Analytics event metadata is too large.');
     }
@@ -163,6 +196,7 @@ export class AnalyticsService {
   }
 
   async getTrafficBusinessIntelligence(days = 30) {
+    await this.expireOldEvents();
     const windowDays = [7, 30, 90].includes(days) ? days : 30;
     const windowStart = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
     const events = await this.prisma.analyticsEvent.findMany({
@@ -286,7 +320,7 @@ export class AnalyticsService {
           { name: 'Quote accepted', visitors: [...journeyBySession.values()].filter((row) => row.quote && row.quoteAccepted).length },
         ] },
       ],
-      trackingNote: 'First-party events are recorded only after opt-in and contain action and attribution fields, not form contents. Microsoft Clarity is also enabled only after opt-in; simple automated crawler user agents are ignored. Attribution uses the first campaign or external referrer in the browser session. Visits may be undercounted when consent is declined or JavaScript/storage is blocked.',
+      trackingNote: 'First-party events are recorded only after opt-in and contain action and attribution fields, not form contents. Microsoft Clarity is also enabled only after opt-in; simple automated crawler user agents are ignored. Attribution uses the first campaign or external referrer in the browser session. Analytics events are automatically deleted after 365 days; dashboard reports are available for up to 90 days.',
     };
   }
 

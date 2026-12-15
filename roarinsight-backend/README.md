@@ -173,6 +173,10 @@ $ pnpm run test:cov
 
 ## Deployment
 
+### Business intelligence analytics retention
+
+The Business Intelligence reports support 7, 30, and 90-day windows. Analytics events are retained for up to 365 days. The API removes older events at startup, every 12 hours while running, and opportunistically during event ingestion and traffic report requests. Apply the additive `AnalyticsEvent.createdAt` index migration with `pnpm exec prisma migrate deploy` against the production database before deploying the updated API.
+
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
 
 If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
