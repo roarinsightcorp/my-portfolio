@@ -8,9 +8,10 @@ import { PaymentGatewayClient } from './gateways/payment-gateway.client';
 import { PaymentProviderSettingsService } from './gateways/payment-provider-settings.service';
 import { PaymentsService } from './payments.service';
 import { QuotesService } from './quotes.service';
+import { SupportModule } from '../support/support.module';
 
 @Module({
-  imports: [CatalogModule, EmailModule, CloudflareMediaModule],
+  imports: [CatalogModule, EmailModule, CloudflareMediaModule, SupportModule],
   controllers: [CommerceController],
   providers: [
     QuotesService,

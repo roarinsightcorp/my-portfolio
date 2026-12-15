@@ -1,0 +1,15 @@
+__pycache__/
+.pytest_cache/
+.venv/
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+token.pickle
+credentials.json
+linkedin_sample_raw.json
+research_samples/
+.env
+.env.*
+!.env.example
+google_oauth_client*.json
+client_secret_*.json

@@ -111,6 +111,7 @@ model User {
   certificates          Certificate[]
   notifications         Notification[]
   auditLogs             AuditLog[]
+  workspaceMemberships WorkspaceMembership[]
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -119,6 +120,295 @@ model User {
   @@index([email])
   @@index([username])
   @@index([status])
+}
+
+// Support Intelligence multi-tenant foundation and support engine.
+model BusinessAccount {
+  id        String @id @default(cuid())
+  name      String
+  slug      String @unique
+  status    String @default("ACTIVE")
+  workspaces SupportWorkspace[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SupportWorkspace {
+  id          String @id @default(cuid())
+  businessId  String
+  business    BusinessAccount @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  name        String
+  slug        String @unique
+  publicId    String @unique @default(cuid())
+  status      String @default("ACTIVE")
+  memberships WorkspaceMembership[]
+  chatbot     SupportChatbotConfig?
+  conversations SupportConversation[]
+  inquiries   SupportRequest[]
+  faqs        SupportFaq[]
+  aiUsage     SupportAiUsage[]
+  subscription SupportWorkspaceSubscription?
+  creditWallet SupportCreditWallet?
+  creditPurchases SupportCreditPurchase[]
+  subscriptionPayments SupportSubscriptionPayment[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([businessId])
+}
+
+model WorkspaceMembership {
+  workspaceId String
+  workspace   SupportWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        String @default("OWNER")
+  createdAt   DateTime @default(now())
+  @@id([workspaceId, userId])
+  @@index([userId])
+}
+
+model SupportChatbotConfig {
+  id          String @id @default(cuid())
+  workspaceId String @unique
+  workspace   SupportWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  displayName String @default("Support assistant")
+  welcomeText String @default("Hello! How can we help?")
+  primaryColor String @default("#2563eb")
+  systemInstructions String? @db.Text
+  allowedDomains String[] @default([])
+  enabled     Boolean @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SupportConversation {
+  id          String @id @default(cuid())
+  workspaceId String
+  workspace   SupportWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  source      String @default("WEBSITE_CHAT")
+  visitorId   String?
+  status      String @default("OPEN")
+  messages    SupportMessage[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([workspaceId, createdAt])
+}
+
+model SupportMessage {
+  id             String @id @default(cuid())
+  conversationId String
+  conversation   SupportConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String
+  content        String @db.Text
+  createdAt      DateTime @default(now())
+  @@index([conversationId, createdAt])
+}
+
+model SupportRequest {
+  id          String @id @default(cuid())
+  workspaceId String
+  workspace   SupportWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  source      String @default("CONTACT_FORM")
+  name        String
+  email       String
+  subject     String
+  message     String @db.Text
+  status      String @default("NEW")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([workspaceId, createdAt])
+}
+
+model SupportFaq {
+  id          String @id @default(cuid())
+  workspaceId String
+  workspace   SupportWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  question    String
+  answer      String @db.Text
+  status      String @default("DRAFT")
+  category    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([workspaceId, status])
+}
+
+model SupportAiUsage {
+  id                  String   @id @default(cuid())
+  workspaceId         String?
+  workspace            SupportWorkspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  requestId           String   @unique @default(cuid())
+  provider            String   @default("GEMINI")
+  model               String
+  inputTokens         Int      @default(0)
+  outputTokens        Int      @default(0)
+  estimatedCostUsd    Decimal  @default(0) @db.Decimal(12, 8)
+  actualProviderCostUsd Decimal? @db.Decimal(12, 8)
+  exchangeRateNgnPerUsd Decimal? @db.Decimal(12, 4)
+  creditsReserved     Int      @default(0)
+  creditsCharged      Int      @default(0)
+  cachedTokens        Int      @default(0)
+  conversationId      String?
+  operation           String   @default("CHAT")
+  status              String   @default("SUCCEEDED")
+  createdAt           DateTime @default(now())
+  @@index([createdAt])
+  @@index([workspaceId, createdAt])
+}
+
+model SupportSubscriptionPlan {
+  id                  String   @id @default(cuid())
+  code                String   @unique
+  name                String
+  description         String?  @db.Text
+  monthlyPriceNgn     Int      @default(0)
+  monthlyIncludedCredits Int   @default(0)
+  seatLimit           Int      @default(1)
+  maxWorkspaces       Int      @default(1)
+  features            Json?
+  customPrice          Boolean  @default(false)
+  active              Boolean  @default(false)
+  paystackTestPlanCode String?
+  paystackTestPlanAmount Int?
+  paystackLivePlanCode String?
+  paystackLivePlanAmount Int?
+  subscriptions       SupportWorkspaceSubscription[]
+  payments            SupportSubscriptionPayment[]
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model SupportWorkspaceSubscription {
+  id                  String   @id @default(cuid())
+  workspaceId         String   @unique
+  workspace           SupportWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  planId              String
+  plan                SupportSubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  status              String   @default("TRIAL")
+  currentPeriodStart  DateTime?
+  currentPeriodEnd    DateTime?
+  cancelAtPeriodEnd   Boolean  @default(false)
+  providerMode        String   @default("TEST")
+  providerSubscriptionCode String? @unique
+  providerEmailToken  String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  @@index([planId, status])
+}
+
+model SupportCreditPackage {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  credits     Int
+  priceNgn    Int
+  active      Boolean  @default(false)
+  purchases   SupportCreditPurchase[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SupportCreditWallet {
+  id          String   @id @default(cuid())
+  workspaceId String   @unique
+  workspace   SupportWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  ledger      SupportCreditLedgerEntry[]
+  reservations SupportCreditReservation[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SupportCreditLedgerEntry {
+  id             String   @id @default(cuid())
+  walletId        String
+  wallet          SupportCreditWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  workspaceId     String
+  bucket          String
+  kind            String
+  amount          Int
+  reference       String?
+  idempotencyKey  String   @unique
+  metadata        Json?
+  createdAt       DateTime @default(now())
+  @@index([walletId, createdAt])
+  @@index([workspaceId, bucket, createdAt])
+}
+
+model SupportCreditReservation {
+  id              String   @id @default(cuid())
+  walletId        String
+  wallet          SupportCreditWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  workspaceId     String
+  requestId       String   @unique
+  credits         Int
+  subscriptionCredits Int @default(0)
+  purchasedCredits Int @default(0)
+  status          String   @default("RESERVED")
+  createdAt       DateTime @default(now())
+  resolvedAt      DateTime?
+  @@index([walletId, status])
+  @@index([workspaceId, createdAt])
+}
+
+model SupportCreditPurchase {
+  id             String   @id @default(cuid())
+  workspaceId    String
+  workspace      SupportWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  packageId      String
+  package        SupportCreditPackage @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  reference      String   @unique
+  status         String   @default("PENDING")
+  amountNgn      Int
+  providerMode   String   @default("TEST")
+  credits        Int
+  checkoutUrl    String?
+  provider       String   @default("PAYSTACK")
+  paidAt         DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  @@index([workspaceId, createdAt])
+  @@index([status, createdAt])
+}
+
+model SupportPaymentEvent {
+  id             String   @id @default(cuid())
+  provider       String
+  providerEventId String  @unique
+  eventType      String
+  processedAt    DateTime @default(now())
+  metadata       Json?
+}
+
+model SupportSubscriptionPayment {
+  id             String   @id @default(cuid())
+  workspaceId    String
+  workspace      SupportWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  planId         String
+  plan           SupportSubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  reference      String   @unique
+  status         String   @default("PENDING")
+  amountNgn      Int
+  providerMode   String   @default("TEST")
+  providerSubscriptionCode String?
+  providerEmailToken String?
+  checkoutUrl    String?
+  periodStart    DateTime
+  periodEnd      DateTime
+  paidAt         DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  @@index([workspaceId, createdAt])
+  @@index([status, createdAt])
+}
+
+model SupportBillingSettings {
+  id                       String   @id @default("default")
+  creditsPerUsd            Int      @default(10000)
+  usdNgnExchangeRate       Decimal  @default(1600) @db.Decimal(12, 4)
+  targetCoverageMultiplier Decimal @default(3.125) @db.Decimal(8, 4)
+  active                   Boolean  @default(false)
+  activationApprovedAt     DateTime?
+  activationApprovedBy     String?
+  updatedAt                DateTime @updatedAt
 }
 
 model Profile {

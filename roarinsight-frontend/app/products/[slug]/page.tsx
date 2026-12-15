@@ -14,7 +14,6 @@ export function generateMetadata({
       title: product
         ? `${product.name} | RoarInsightCorp`
         : "Product | RoarInsightCorp",
-      robots: { index: false, follow: false },
     } satisfies Metadata;
   });
 }

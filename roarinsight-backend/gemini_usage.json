@@ -1,0 +1,10 @@
+{
+    "estimated_cost_usd": 0.0005551,
+    "requests": 2,
+    "request_timestamps": [
+        1797067839.7795677,
+        1797068617.7407653
+    ],
+    "input_tokens": 117,
+    "output_tokens": 208
+}

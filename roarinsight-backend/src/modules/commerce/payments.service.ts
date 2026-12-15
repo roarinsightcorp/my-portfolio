@@ -29,6 +29,7 @@ import {
   RefundPaymentDto,
 } from './dto/commerce.dto';
 import { PaymentGatewayClient } from './gateways/payment-gateway.client';
+import { SupportService } from '../support/support.service';
 
 const PAYMENT_LINK_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const INSTALLMENT_MONTHS = [1, 3, 6, 12] as const;
@@ -105,6 +106,7 @@ export class PaymentsService {
     private readonly emailService: EmailService,
     @Optional() private readonly notifications?: NotificationsService,
     @Optional() private readonly auditService?: AuditService,
+    @Optional() private readonly supportService?: SupportService,
   ) {}
 
   async listPayments(query: AdminPaymentQueryDto) {
@@ -601,8 +603,15 @@ export class PaymentsService {
         throw new UnauthorizedException('Invalid Paystack webhook signature.');
       }
       const event = payload.event as string | undefined;
-      const data = payload.data as { reference?: string; id?: number; channel?: string } | undefined;
+      const data = payload.data as { reference?: string; id?: number; channel?: string; subscription_code?: string; subscription?: { subscription_code?: string }; plan?: { plan_code?: string } } | undefined;
+      const supportReference = data?.reference?.startsWith('sup_') || data?.reference?.startsWith('sub_');
+      const supportLifecycleEvent = ['subscription.create', 'subscription.not_renew', 'subscription.disable', 'invoice.payment_failed'].includes(event || '');
+      if (this.supportService && (supportReference || supportLifecycleEvent || event === 'charge.success')) {
+        await this.supportService.handlePaystackWebhook(Buffer.from(rawBody, 'utf8'), signature);
+        if (supportReference || supportLifecycleEvent) return { received: true };
+      }
       if (event === 'charge.success' && data?.reference) {
+        if (supportReference) return { received: true };
         const payment = await this.prisma.payment.findUnique({
           where: { reference: data.reference },
         });

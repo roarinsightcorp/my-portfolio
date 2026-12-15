@@ -8,6 +8,58 @@ import { getAnalyticsConsent, primeAnalyticsAttribution, resetAnalyticsConsent, 
 
 type ClarityFn = ((...args: unknown[]) => void) & { q?: unknown[][] };
 type ClarityWindow = Window & { clarity?: ClarityFn };
+type GoogleTagWindow = Window & {
+  dataLayer?: unknown[];
+  gtag?: (...args: unknown[]) => void;
+};
+
+const googleTagManagerId = process.env.NEXT_PUBLIC_GTM_ID || "GTM-TV5FXVN3";
+
+function updateGoogleConsent(analyticsAllowed: boolean) {
+  const googleWindow = window as GoogleTagWindow;
+  googleWindow.dataLayer = googleWindow.dataLayer || [];
+  googleWindow.gtag = googleWindow.gtag || ((...args: unknown[]) => {
+    googleWindow.dataLayer?.push(args);
+  });
+  googleWindow.gtag("consent", "update", {
+    analytics_storage: analyticsAllowed ? "granted" : "denied",
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+  });
+}
+
+function loadGoogleTagManager() {
+  const googleWindow = window as GoogleTagWindow;
+  googleWindow.dataLayer = googleWindow.dataLayer || [];
+  googleWindow.gtag = googleWindow.gtag || ((...args: unknown[]) => {
+    googleWindow.dataLayer?.push(args);
+  });
+  if (document.getElementById("google-tag-manager")) {
+    updateGoogleConsent(true);
+    return;
+  }
+
+  googleWindow.gtag("consent", "default", {
+    analytics_storage: "denied",
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+  });
+  googleWindow.gtag("consent", "update", {
+    analytics_storage: "granted",
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+  });
+  googleWindow.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+
+  const script = document.createElement("script");
+  script.id = "google-tag-manager";
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(googleTagManagerId)}`;
+  document.head.appendChild(script);
+}
 
 export function SiteBrandBar() {
   const pathname = usePathname();
@@ -21,6 +73,13 @@ export function SiteBrandBar() {
 
   useEffect(() => setConsent(getAnalyticsConsent()), []);
 
+  useEffect(() => {
+    if (consent === "accepted" && shouldTrackPublicPath(pathname ?? "")) {
+      loadGoogleTagManager();
+      return;
+    }
+    if (document.getElementById("google-tag-manager")) updateGoogleConsent(false);
+  }, [consent, pathname]);
 
   useEffect(() => {
     const clarityWindow = window as ClarityWindow;
@@ -47,8 +106,12 @@ export function SiteBrandBar() {
   }, [consent, pathname]);
 
   useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
     function recordLinkClick(event: MouseEvent) {
-      const anchor = (event.target as HTMLElement | null)?.closest("a[href]");
+      const anchor = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>("a[href]");
       if (!anchor) return;
       const href = anchor.href.toLowerCase();
       if (href.startsWith("mailto:")) {
@@ -120,7 +183,7 @@ export function SiteBrandBar() {
       </header>}
       {consent === "unknown" && shouldTrackPublicPath(pathname ?? "") && <aside role="region" aria-label="Analytics preference" style={{ position: "fixed", zIndex: 1000, right: 16, bottom: 16, width: "min(440px, calc(100% - 32px))", padding: 18, border: "1px solid #d8e2da", borderRadius: 12, background: "#fff", color: "#18372d", boxShadow: "0 12px 40px #10241f24" }}>
         <strong style={{ display: "block", marginBottom: 6 }}>Help us improve the site</strong>
-        <p style={{ margin: "0 0 14px", color: "#56675d", fontSize: 13, lineHeight: 1.5 }}>Optional analytics counts page visits and key actions and uses Microsoft Clarity to understand how visitors use the site. You can decline and still use the site, and change this choice later in Privacy settings.</p>
+        <p style={{ margin: "0 0 14px", color: "#56675d", fontSize: 13, lineHeight: 1.5 }}>Optional analytics uses Google Analytics and Microsoft Clarity to understand site visits and key actions. These tools load only if you allow analytics. You can decline and still use the site, and change this choice later in Privacy settings.</p>
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
           <button type="button" onClick={() => { setAnalyticsConsent("rejected"); setConsent("rejected"); }} style={{ padding: "9px 12px", border: "1px solid #d8e2da", borderRadius: 7, background: "#fff", cursor: "pointer" }}>Decline</button>
           <button type="button" onClick={() => { setAnalyticsConsent("accepted"); setConsent("accepted"); if (pathname) trackPageView(pathname); }} style={{ padding: "9px 12px", border: 0, borderRadius: 7, background: "#173f34", color: "#fff", cursor: "pointer" }}>Allow analytics</button>

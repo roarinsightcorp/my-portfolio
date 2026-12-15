@@ -4,7 +4,6 @@ import { PaymentCheckout } from "@/components/payment-checkout";
 export const metadata: Metadata = {
   title: "Pay invoice | RoarInsightCorp",
   referrer: "no-referrer",
-  robots: { index: false, follow: false },
 };
 
 export default async function PaymentPage({

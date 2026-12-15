@@ -275,6 +275,10 @@ export class PaymentProviderSettingsService {
     });
     if (stored) {
       const credentials = this.decrypt(stored.encryptedCredentials);
+      if (provider === PaymentProvider.PAYSTACK) {
+        const environmentSecret = this.paystackEnvironmentSecret();
+        if (environmentSecret) credentials.secretKey = environmentSecret;
+      }
       return {
         provider,
         enabled: stored.enabled,
@@ -298,7 +302,7 @@ export class PaymentProviderSettingsService {
 
     switch (provider) {
       case PaymentProvider.PAYSTACK:
-        credentials.secretKey = this.configService.get<string>('PAYSTACK_SECRET_KEY') ?? '';
+        credentials.secretKey = this.paystackEnvironmentSecret();
         break;
       case PaymentProvider.FLUTTERWAVE:
         credentials.secretKey = this.configService.get<string>('FLUTTERWAVE_SECRET_KEY') ?? '';
@@ -329,6 +333,19 @@ export class PaymentProviderSettingsService {
       credentials,
       configuration,
     };
+  }
+
+  private paystackEnvironmentSecret() {
+    const mode =
+      this.configService.get<string>('PAYSTACK_MODE')?.trim().toUpperCase() ===
+      'LIVE'
+        ? 'LIVE'
+        : 'TEST';
+    const modeSecret = this.configService
+      .get<string>(`PAYSTACK_${mode}_SECRET_KEY`)
+      ?.trim();
+    if (modeSecret) return modeSecret;
+    return this.configService.get<string>('PAYSTACK_SECRET_KEY')?.trim() ?? '';
   }
 
   private hasRequiredCredentials(

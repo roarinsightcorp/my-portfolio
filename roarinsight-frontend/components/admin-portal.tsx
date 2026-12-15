@@ -551,6 +551,7 @@ export function AdminPortal() {
     !user.roles.includes("ADMIN") &&
     !user.roles.includes("SUPER_ADMIN");
   const isOwner = user.roles?.includes("SUPER_ADMIN") ?? false;
+  const canManageSupportBilling = user.roles?.some((role) => ["ADMIN", "SUPER_ADMIN"].includes(role)) ?? false;
   const visibleTabs = tabs.filter(
     (tab) => tab.id !== "payment-settings" || isOwner,
   );
@@ -581,6 +582,7 @@ export function AdminPortal() {
               </button>
             ))}
           </nav>
+          {canManageSupportBilling && <Link className="admin-site-link" href="/support/manage">Support billing controls ↗</Link>}
           <Link className="admin-site-link" href="/">View public website ↗</Link>
         </aside>
 

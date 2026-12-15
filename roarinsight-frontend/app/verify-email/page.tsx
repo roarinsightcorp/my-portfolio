@@ -3,7 +3,6 @@ import { VerifyEmailPage } from "@/components/auth-pages";
 
 export const metadata: Metadata = {
   title: "Verify email | RoarInsightCorp",
-  robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
 

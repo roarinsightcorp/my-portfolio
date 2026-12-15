@@ -6,11 +6,11 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL("https://roarinsightcorp.com"),
   title: {
-    default: "RoarInsightCorp | Practical Technology, AI & Automation",
+    default: "AI, Software & Automation Systems in Nigeria | RoarInsightCorp",
     template: "%s",
   },
   description:
-    "RoarInsightCorp builds practical software, AI, automation and digital platforms, and teaches technology through Future Tech Academy. Build the future. Don't just use it.",
+    "RoarInsightCorp builds custom software, AI and workflow automation for Nigerian organizations, and teaches practical technology through Future Tech Academy.",
   applicationName: "RoarInsightCorp",
   keywords: [
     "custom software development",

@@ -17,6 +17,7 @@ import { IdentityModule } from './modules/identity/identity.module';
 import { InquiriesModule } from './modules/inquiries/inquiries.module';
 import { LearningModule } from './modules/learning/learning.module';
 import { OperationsModule } from './modules/operations/operations.module';
+import { SupportModule } from './modules/support/support.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { OperationsModule } from './modules/operations/operations.module';
     CommerceModule,
     LearningModule,
     OperationsModule,
+    SupportModule,
   ],
   controllers: [AppController],
   providers: [

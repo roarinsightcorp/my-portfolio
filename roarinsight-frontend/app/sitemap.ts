@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { seoServicePages } from "@/lib/seo-service-pages";
 
 const siteUrl = "https://roarinsightcorp.com";
 const apiBase = process.env.NEXT_PUBLIC_ROARINSIGHT_API_URL?.replace(/\/+$/, "");
@@ -59,8 +60,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const corePages: MetadataRoute.Sitemap = [
     { url: siteUrl, lastModified: now, changeFrequency: "weekly", priority: 1.0 },
     { url: `${siteUrl}/services`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${siteUrl}/solutions`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${siteUrl}/projects`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
+    ...seoServicePages.map((service) => ({
+      url: `${siteUrl}/services/${service.slug}`,
+      lastModified: now,
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    })),
+    { url: `${siteUrl}/products`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     { url: `${siteUrl}/academy`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${siteUrl}/shop`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     { url: `${siteUrl}/articles`, lastModified: now, changeFrequency: "daily", priority: 0.8 },

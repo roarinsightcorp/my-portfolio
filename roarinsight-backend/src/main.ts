@@ -13,25 +13,11 @@ async function bootstrap() {
   const appName =
     configService.get<string>('app.name') ?? 'RoarInsightCorp API';
   const port = configService.get<number>('app.port') || 3000;
-  const frontendUrl = configService.getOrThrow<string>('app.frontendUrl');
-  const frontendOrigin = new URL(frontendUrl).origin;
-  const allowedOrigins = new Set([
-    frontendOrigin,
-    'https://roarinsightcorp.com',
-    'https://www.roarinsightcorp.com',
-    'https://roarinsightcorp.vercel.app',
-  ]);
-
-  if (configService.get<string>('app.environment') !== 'production') {
-    for (const hostname of ['localhost', '127.0.0.1']) {
-      for (const frontendPort of [3000, 3001, 3002, 3010]) {
-        allowedOrigins.add(`http://${hostname}:${frontendPort}`);
-      }
-    }
-  }
-
   app.enableCors({
-    origin: [...allowedOrigins],
+    // The public support widget is embedded on tenant domains. API auth is
+    // bearer-token based (no cookies), and widget requests additionally check
+    // each workspace's domain allowlist in SupportService.
+    origin: true,
     methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });

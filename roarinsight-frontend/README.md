@@ -56,13 +56,13 @@ environments.
 ## Website assistant
 
 The site-wide assistant answers common questions about RoarInsightCorp and can submit project,
-training, partnership, support, or general enquiries to the existing public inquiry API. It
-does not store chat history. Set the server-only `OPENAI_API_KEY` environment variable to
-enable generated replies; without it, the assistant uses its built-in business FAQ. Optionally
-set `OPENAI_MODEL` to choose another compatible Chat Completions model. Never prefix the API
-key with `NEXT_PUBLIC_`. When generated replies are enabled, chat messages are sent to OpenAI;
-enquiry details are stored by RoarInsight for follow-up. Configure hosting-level rate limits
-for `/api/chat` and provider usage limits before enabling AI replies in production.
+training, partnership, support, or general enquiries to the existing public inquiry API. Chat
+requests are relayed through the NestJS backend; the Gemini API key belongs only in the backend's
+private `.env`. Configure `GEMINI_MODEL`, `GEMINI_BUDGET_USD`, `GEMINI_MAX_OUTPUT_TOKENS`,
+`GEMINI_MAX_REQUESTS_PER_MINUTE`, and `GEMINI_MAX_REQUESTS_PER_DAY` there. Never put provider
+credentials in frontend variables or prefix them with `NEXT_PUBLIC_`. The frontend chatbot is
+not yet connected to persistent workspace conversation storage; submitted enquiries continue to
+be stored by RoarInsight for follow-up.
 
 ## Customer accounts
 

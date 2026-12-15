@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>LeadsRein | RoarInsightCorp</title>
+    <link rel="stylesheet" href="/assets/styles.css?v=20261214-linkedin-jobs-1">
+  </head>
+  <body>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <section id="auth-screen" class="auth-screen">
+      <div class="auth-story">
+        <a class="brand brand-light" href="/" aria-label="LeadsRein home">
+          <span class="brand-mark">L</span>
+          <span>RoarInsight<span class="brand-muted"> / LEADSREIN</span></span>
+        </a>
+        <div class="story-copy">
+          <span class="eyebrow eyebrow-light">RESEARCH WITH PURPOSE</span>
+          <h1>Turn hiring signals into <em>meaningful</em> conversations.</h1>
+          <p>Organise company research, understand who you can help, and prepare thoughtful outreach grounded in what your business can genuinely deliver.</p>
+        </div>
+        <div class="story-foot"><span class="story-dot"></span> Your research stays in your workspace.</div>
+      </div>
+      <div class="auth-panel">
+        <div class="auth-card">
+          <div class="auth-mobile-brand brand">
+            <span class="brand-mark">L</span><span>RoarInsight<span class="brand-muted"> / LEADSREIN</span></span>
+          </div>
+          <span class="eyebrow" id="auth-eyebrow">WELCOME BACK</span>
+          <h2 id="auth-title">Sign in to your workspace</h2>
+          <p class="muted" id="auth-subtitle">Pick up where your company research left off.</p>
+          <div class="auth-switch" role="tablist" aria-label="Account action">
+            <button type="button" class="auth-tab active" data-auth-mode="login">Sign in</button>
+            <button type="button" class="auth-tab" data-auth-mode="register">Create account</button>
+          </div>
+          <form id="auth-form">
+            <label>Email address<input name="email" type="email" autocomplete="email" placeholder="you@company.com" required></label>
+            <label>Password<input name="password" type="password" autocomplete="current-password" minlength="12" placeholder="At least 12 characters" required></label>
+            <p class="form-hint" id="password-hint">Use your account password to continue.</p>
+            <button class="button button-primary button-wide" type="submit" id="auth-submit">Sign in securely <span aria-hidden="true">→</span></button>
+            <p class="form-error" id="auth-error"></p>
+          </form>
+          <p class="auth-privacy"><span>◈</span> Private by design · Your workspace is only visible to you</p>
+        </div>
+        <footer class="auth-footer">ROARINSIGHTCORP <span>·</span> LEADSREIN MVP</footer>
+      </div>
+    </section>
+
+    <div id="app-screen" class="app-shell hidden">
+      <aside class="sidebar">
+        <button class="brand sidebar-brand brand-button" type="button" data-page="dashboard">
+          <span class="brand-mark">L</span>
+          <span>RoarInsight<span class="brand-muted"> / LEADSREIN</span></span>
+        </button>
+        <div class="workspace-label">WORKSPACE</div>
+        <nav class="side-nav" aria-label="Main navigation">
+          <button type="button" class="nav-link active" data-page="dashboard"><span class="nav-icon">⌂</span> Overview</button>
+          <button type="button" class="nav-link" data-page="companies"><span class="nav-icon">▦</span> Companies <span class="nav-count" id="company-nav-count">0</span></button>
+          <button type="button" class="nav-link" data-page="gmail"><span class="nav-icon">✉</span> Job alerts <span class="nav-count" id="alert-nav-count">0</span></button>
+          <button type="button" class="nav-link" data-page="profile"><span class="nav-icon">◉</span> Business profile</button>
+          <button type="button" class="nav-link seeker-nav hidden" data-page="seeker-profile"><span class="nav-icon">◉</span> Job seeker profile</button>
+          <button type="button" class="nav-link seeker-nav hidden" data-page="gmail"><span class="nav-icon">✉</span> Job alerts <span class="nav-count" id="seeker-alert-nav-count">0</span></button>
+          <button type="button" class="nav-link seeker-nav hidden" data-page="applications"><span class="nav-icon">✎</span> Application drafts</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="sidebar-tip">
+            <span class="tip-icon">✳</span>
+            <strong>Evidence over hype</strong>
+            <p>Your outreach is built from your documented capabilities and sourced company context.</p>
+            <button type="button" class="text-button" data-page="profile">Review your profile <span>→</span></button>
+          </div>
+          <div class="user-chip">
+            <span class="avatar" id="user-avatar">R</span>
+            <span class="user-meta"><strong id="user-email"></strong><small>Personal workspace</small></span>
+            <button class="icon-button logout-button" type="button" data-action="logout" title="Sign out" aria-label="Sign out">↗</button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-slash">/</span><strong id="page-title">Overview</strong></div>
+          <div class="topbar-actions">
+            <span class="live-pill"><span></span> PRIVATE WORKSPACE</span>
+            <div class="mode-switch" role="group" aria-label="Choose workspace mode">
+              <button type="button" data-mode="business" class="active" aria-pressed="true"><span aria-hidden="true">▦</span><span>Business</span></button>
+              <button type="button" data-mode="seeker" aria-pressed="false"><span aria-hidden="true">✦</span><span>Job seeker</span></button>
+            </div>
+            <button class="button button-primary button-small" type="button" data-action="new-company" aria-label="Add company"><span aria-hidden="true">＋</span><span class="button-label">Add company</span></button>
+          </div>
+        </header>
+
+        <section id="dashboard-page" class="page active-page">
+          <div class="page-intro dashboard-intro">
+            <div>
+              <span class="eyebrow">YOUR PIPELINE AT A GLANCE</span>
+              <h1>Good morning<span class="heading-period">.</span></h1>
+              <p class="muted">Build a thoughtful pipeline, one well-researched company at a time.</p>
+            </div>
+            <button class="button button-secondary" type="button" data-page="companies">View companies <span>→</span></button>
+          </div>
+          <div class="metric-grid">
+            <article class="metric-card"><div class="metric-top"><span class="metric-label">Companies tracked</span><span class="metric-icon icon-blue">▦</span></div><strong id="metric-companies">0</strong><small>In your research pipeline</small></article>
+            <article class="metric-card"><div class="metric-top"><span class="metric-label">Research in progress</span><span class="metric-icon icon-orange">◷</span></div><strong id="metric-research">0</strong><small>Companies being researched</small></article>
+            <article class="metric-card"><div class="metric-top"><span class="metric-label">Verified contacts</span><span class="metric-icon icon-green">◎</span></div><strong id="metric-contacts">0</strong><small>Source-checked contacts</small></article>
+            <article class="metric-card"><div class="metric-top"><span class="metric-label">Awaiting your review</span><span class="metric-icon icon-purple">✎</span></div><strong id="metric-drafts">0</strong><small>Drafts waiting for approval</small></article>
+          </div>
+          <div class="dashboard-grid">
+            <section class="panel recent-panel">
+              <div class="panel-heading"><div><h2>Recent companies</h2><p>Where your research is moving</p></div><button class="text-button" type="button" data-page="companies">All companies <span>→</span></button></div>
+              <div id="recent-companies" class="company-list"></div>
+            </section>
+            <aside class="panel next-panel">
+              <div class="panel-heading"><div><h2>Suggested next steps</h2><p>Keep the quality bar high</p></div></div>
+              <div class="next-step"><span class="step-number">01</span><div><strong>Set your business truth</strong><p>List evidence-backed capabilities to keep drafts accurate.</p><button class="text-button" type="button" data-page="profile">Open profile <span>→</span></button></div></div>
+              <div class="next-step"><span class="step-number">02</span><div><strong>Capture a job alert</strong><p>Forward an alert to your private LeadsRein address, or use a targeted Gmail import.</p><button class="text-button" type="button" data-page="gmail">Open Job alerts <span>→</span></button></div></div>
+              <div class="next-step"><span class="step-number">03</span><div><strong>Verify before outreach</strong><p>Check a business contact against its public source before drafting.</p></div></div>
+              <div class="integration-note"><span>i</span><p>Gmail imports automatically create company records. Optional public decision-maker research requires a Brave Search API key; review each cited source before outreach.</p></div>
+            </aside>
+          </div>
+          <section class="panel workflow-panel">
+            <div class="panel-heading"><div><h2>Your research workflow</h2><p>Progress is recorded independently from email outreach.</p></div><span class="workflow-tag">11 RESEARCH STAGES</span></div>
+            <div id="workflow-stages" class="workflow-stages"></div>
+          </section>
+        </section>
+
+        <section id="companies-page" class="page">
+          <div class="page-intro">
+            <div><span class="eyebrow">COMPANY INTELLIGENCE</span><h1>Your companies<span class="heading-period">.</span></h1><p class="muted">A growing, organised view of the businesses worth understanding.</p></div>
+            <button class="button button-primary" type="button" data-action="new-company">＋ Add company</button>
+          </div>
+          <div class="filter-bar">
+            <label class="search-field"><span>⌕</span><input id="company-search" type="search" placeholder="Search companies, industries or tags" aria-label="Search companies"></label>
+            <label class="select-wrap"><span class="sr-only">Filter by research stage</span><select id="status-filter"><option value="">All research stages</option></select></label>
+            <span class="result-count" id="company-result-count"></span>
+          </div>
+          <div id="companies-grid" class="companies-grid"></div>
+        </section>
+
+        <section id="gmail-page" class="page">
+          <div class="page-intro">
+            <div><span class="eyebrow">YOUR INBOX, YOUR PERMISSION</span><h1>Job alert inbox<span class="heading-period">.</span></h1><p class="muted">Import matching messages to extract company details and automatically create company records.</p></div>
+          </div>
+          <section class="panel inbound-alias-panel">
+            <div class="panel-heading"><div><h2>Your private forwarding address</h2><p>Forward job alerts here instead of connecting your whole inbox.</p></div><span class="workflow-tag">PRIVATE ALIAS</span></div>
+            <div class="inbound-alias-row"><code id="inbound-alias">Loading your address…</code><button class="button button-secondary button-small" type="button" data-action="copy-inbound-alias" disabled>Copy address</button></div>
+            <p class="source-note">Once LeadsRein inbound email routing is enabled for your deployment, add this address as a forwarding destination in Gmail or Outlook. Only forwarded messages are processed; original inbox access is not needed.</p>
+          </section>
+          <section class="panel gmail-connect-panel">
+            <div class="gmail-connect-copy"><span class="gmail-icon">✉</span><div><h2 id="gmail-connect-title">Optional: connect Gmail</h2><p id="gmail-connect-description">Use a targeted Gmail read-only search as an alternative to forwarding alerts. This integration cannot send, delete, or change messages.</p></div></div>
+            <div class="gmail-connect-actions"><span class="gmail-connection-status" id="gmail-connection-status">Not connected</span><button class="button button-primary" type="button" data-action="connect-gmail" id="gmail-connect-button">Connect Gmail <span>→</span></button><button class="button button-quiet button-small hidden" type="button" data-action="disconnect-gmail" id="gmail-disconnect-button">Remove connection</button></div>
+          </section>
+          <section class="panel gmail-import-panel">
+            <div class="panel-heading"><div><h2>Search for job alerts</h2><p>Search runs only after you press import, and is capped at 100 messages.</p></div><span class="workflow-tag">READ-ONLY</span></div>
+            <form id="gmail-import-form" class="gmail-import-form">
+              <label>Gmail search query<input name="query" type="text" maxlength="500" value="from:(jobalerts-noreply@linkedin.com) newer_than:30d" placeholder='e.g. from:(jobalerts-noreply@linkedin.com) newer_than:30d'><small class="field-help">Defaults to LinkedIn job alerts from jobalerts-noreply@linkedin.com. If you use a broader LinkedIn query, this sender is searched first.</small></label>
+              <label class="limit-field">Max emails<select name="max_results"><option value="10">10</option><option value="25">25</option><option value="50" selected>50</option><option value="100">100</option></select></label>
+              <button class="button button-primary" type="submit" id="gmail-import-button" disabled>Import matching alerts <span>→</span></button>
+            </form>
+            <p class="form-error" id="gmail-import-error"></p>
+            <p class="gmail-privacy-note"><span>◈</span> Company names, roles, locations and explicitly labeled company details are extracted automatically, with up to 5,000 characters of message context. Original messages and attachments are not retained.</p>
+          </section>
+          <section class="gmail-alerts-section">
+            <div class="panel-heading alert-heading"><div><h2>Extracted company records</h2><p>Matching companies are automatically added and moved to “Resources collated.” Details absent from the message stay blank rather than being guessed.</p></div><button class="button button-secondary button-small" type="button" data-action="refresh-alerts">↻ Refresh</button></div>
+            <div id="gmail-alert-list" class="gmail-alert-list"></div>
+          </section>
+        </section>
+
+        <section id="profile-page" class="page">
+          <div class="page-intro">
+            <div><span class="eyebrow">YOUR SOURCE OF TRUTH</span><h1>Business profile<span class="heading-period">.</span></h1><p class="muted">Keep your positioning accurate. Drafts only use the capabilities you list here.</p></div>
+            <span class="verified-label"><span>✓</span> YOU CONTROL YOUR CLAIMS</span>
+          </div>
+          <form id="profile-form" class="profile-layout">
+            <section class="panel profile-main">
+              <div class="form-section-heading"><span class="form-section-icon">01</span><div><h2>Who you are</h2><p>The business identity used in your outreach.</p></div></div>
+              <label>Business or company name<input name="business_name" type="text" maxlength="200" placeholder="e.g. RoarInsightCorp" required></label>
+              <label>Business truth document<textarea name="truth_document" rows="9" maxlength="50000" placeholder="Describe your verified experience, projects, and boundaries. Keep it evidence-based." required></textarea><small class="field-help">Use your authoritative profile or a concise, evidence-based summary. Do not include claims you cannot support.</small></label>
+              <div class="form-section-heading capabilities-heading"><span class="form-section-icon">02</span><div><h2>Capabilities you can stand behind</h2><p>One per line. Only these will be used in generated drafts.</p></div></div>
+              <label>Verified capabilities<textarea name="verified_capabilities" rows="5" placeholder="Python automation&#10;Data processing&#10;Full-stack application development" required></textarea></label>
+              <div class="form-footer"><span id="profile-saved-note" class="muted">Changes are saved to your private workspace.</span><button class="button button-primary" type="submit">Save business profile <span>→</span></button></div>
+            </section>
+            <aside class="panel truth-aside"><span class="truth-mark">✳</span><h2>Credibility is a feature.</h2><p>Your truth document says academic research is not the same as a commercial deployment, and that detection work is not offensive security. Keep those boundaries visible in your profile.</p><div class="truth-rule"><span>✓</span><span>Use verified projects as proof</span></div><div class="truth-rule"><span>✓</span><span>Label developing work honestly</span></div><div class="truth-rule"><span>✓</span><span>Keep draft claims specific and modest</span></div><div class="truth-aside-footer">YOUR PROFILE · YOUR EVIDENCE · YOUR APPROVAL</div></aside>
+          </form>
+        </section>
+
+        <section id="seeker-profile-page" class="page">
+          <div class="page-intro"><div><span class="eyebrow">YOUR CAREER PROFILE</span><h1>Job seeker profile<span class="heading-period">.</span></h1><p class="muted">Your CV is encrypted in this workspace. Gemini receives it only after you enable consent below.</p></div></div>
+          <form id="seeker-form" class="panel profile-main seeker-form">
+            <div class="two-fields"><label>Full name<input name="full_name" maxlength="200"></label><label>Contact email<input name="contact_email" type="email" maxlength="254"></label></div>
+            <div class="two-fields"><label>Phone<input name="phone" maxlength="80"></label><label>Location<input name="location" maxlength="200"></label></div>
+            <label>Professional summary<textarea name="professional_summary" rows="4" maxlength="5000"></textarea></label>
+            <label>Skills, one per line<textarea name="skills" rows="3" maxlength="5000"></textarea></label>
+            <label>CV file (PDF, DOCX, TXT; max 5 MB)<input name="cv_file" type="file" accept=".pdf,.docx,.txt,application/pdf"></label>
+            <label>Extracted CV text<textarea name="cv_text" rows="10" maxlength="100000" placeholder="Upload a CV to extract text, or paste your CV here."></textarea></label>
+            <label class="consent-row"><input name="ai_processing_consent" type="checkbox"><span>I consent to sending my profile, CV, job alert and relevant employer research to Google Gemini to draft and match applications. These drafts are for my review and are never sent automatically.</span></label>
+            <label class="consent-row"><input name="auto_generate" type="checkbox"><span>Automatically prepare application drafts for future imported job alerts after employer research is available. Requires the consent above.</span></label>
+            <div class="form-footer"><span id="seeker-saved-note" class="muted">CV tailoring is <strong id="premium-status">premium</strong>.</span><button class="button button-primary" type="submit">Save job seeker profile</button></div>
+          </form>
+        </section>
+
+        <section id="applications-page" class="page">
+          <div class="page-intro"><div><span class="eyebrow">REVIEW BEFORE YOU USE</span><h1>Application drafts<span class="heading-period">.</span></h1><p class="muted">Evidence-checked match notes, cover letters and cold emails from your profile and job alerts.</p></div><button class="button button-secondary" type="button" data-action="refresh-applications">↻ Refresh</button></div>
+          <div id="applications-list" class="gmail-alert-list"></div>
+        </section>
+
+        <section id="company-detail-page" class="page">
+          <button class="back-link" type="button" data-action="back-companies"><span>←</span> Back to companies</button>
+          <div id="company-detail-content"></div>
+        </section>
+      </main>
+    </div>
+
+    <div id="company-modal" class="modal-backdrop hidden" role="presentation">
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="company-modal-title">
+        <div class="modal-heading"><div><span class="eyebrow">ADD TO YOUR PIPELINE</span><h2 id="company-modal-title">New company</h2></div><button type="button" class="icon-button" data-action="close-company-modal" aria-label="Close dialog">×</button></div>
+        <p class="muted">Start with what you know. You can enrich this record as research progresses.</p>
+        <form id="company-form" class="modal-form">
+          <label>Company name <span class="required-star">*</span><input name="name" type="text" required maxlength="200" placeholder="Company name"></label>
+          <div class="two-fields"><label>Website<input name="website" type="url" placeholder="https://company.com"></label><label>Industry<input name="industry" type="text" placeholder="e.g. Education technology"></label></div>
+          <div class="two-fields"><label>Category<input name="category" type="text" placeholder="e.g. Potential client"></label><label>Tags <small>comma separated</small><input name="tags" type="text" placeholder="automation, hiring"></label></div>
+          <label>Hiring signal or alert context<textarea name="hiring_signal" rows="2" maxlength="2000" placeholder="What did you observe? Keep the source/context factual."></textarea></label>
+          <label>Company notes<textarea name="summary" rows="3" maxlength="5000" placeholder="What does this company do? What might they need?"></textarea></label>
+          <label>Source URL<input name="source_url" type="url" placeholder="https://…"><small class="field-help">Use a public HTTPS source, such as a company page or job alert.</small></label>
+          <p class="form-error" id="company-error"></p>
+          <div class="modal-actions"><button class="button button-quiet" type="button" data-action="close-company-modal">Cancel</button><button class="button button-primary" type="submit">Add to pipeline <span>→</span></button></div>
+        </form>
+      </section>
+    </div>
+    <script src="/assets/app.js?v=20261214-linkedin-jobs-1" defer></script>
+  </body>
+</html>

@@ -564,6 +564,12 @@ function isAllowedContentRoute(method: string, route: string): boolean {
 }
 
 function isAllowedProtectedRoute(method: string, route: string): boolean {
+  if (route.startsWith("support/")) {
+    if (method === "GET") return ["support/workspaces", "support/dashboard", "support/conversations", "support/requests", "support/faqs", "support/wallet", "support/subscription", "support/credit-packages", "support/plans", "support/management/billing", "support/management/credit-packages", "support/management/plans"].includes(route);
+    if (method === "POST") return route === "support/workspaces" || route === "support/faqs" || route === "support/payments/initialize" || route === "support/payments/verify" || route === "support/subscriptions/initialize" || route === "support/subscriptions/cancel" || route === "support/management/credit-packages" || route === "support/management/plans";
+    if (method === "PATCH") return /^support\/workspaces\/[A-Za-z0-9_-]+\/chatbot$/.test(route) || /^support\/faqs\/[A-Za-z0-9_-]+$/.test(route) || route === "support/management/billing" || /^support\/management\/(credit-packages|plans)\/[A-Za-z0-9_-]+$/.test(route);
+    return false;
+  }
   if (route.startsWith("commerce/")) {
     return isAllowedCommerceRoute(method, route);
   }
@@ -694,6 +700,7 @@ async function handle(
 
   if (
     route.startsWith("commerce/") ||
+    route.startsWith("support/") ||
     route.startsWith("users/") ||
     route.startsWith("learning/") ||
     route.startsWith("content/") ||

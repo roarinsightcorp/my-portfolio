@@ -4,7 +4,6 @@ import { IntegratedProductGrid } from "@/components/integrated-products";
 
 export const metadata: Metadata = {
   title: "RoarInsight products | RoarInsightCorp",
-  robots: { index: false, follow: false },
 };
 
 export default function ProductsPage() {

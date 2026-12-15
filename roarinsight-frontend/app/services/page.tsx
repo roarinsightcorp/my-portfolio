@@ -17,6 +17,7 @@ export const metadata: Metadata = {
 const services = [
   {
     title: "Custom software development",
+    slug: "custom-software-development",
     description:
       "Purpose-built systems designed around the way an organization works, rather than forcing its processes into generic software.",
     examples:
@@ -24,6 +25,7 @@ const services = [
   },
   {
     title: "Websites and digital platforms",
+    slug: "custom-software-development",
     description:
       "Responsive, professional websites and platforms designed to support clear business and organizational goals.",
     examples:
@@ -31,6 +33,7 @@ const services = [
   },
   {
     title: "Artificial intelligence and machine learning",
+    slug: "ai-machine-learning",
     description:
       "Practical AI planned around a defined use case, with a focus on useful outcomes rather than adding technology for its own sake.",
     examples:
@@ -38,6 +41,7 @@ const services = [
   },
   {
     title: "Business and workflow automation",
+    slug: "workflow-automation",
     description:
       "Connected tools, processes and data that reduce repetitive manual work, avoid preventable errors and help teams execute faster.",
     examples:
@@ -45,6 +49,7 @@ const services = [
   },
   {
     title: "Cybersecurity and digital protection",
+    slug: "",
     description:
       "Security-aware technology design that considers identity, access and protection from the start of a project.",
     examples:
@@ -52,6 +57,7 @@ const services = [
   },
   {
     title: "Data science and intelligent analytics",
+    slug: "data-processing",
     description:
       "Transforming data into useful information that organizations can apply to decisions and operations.",
     examples:
@@ -59,6 +65,7 @@ const services = [
   },
   {
     title: "IT and technology solutions",
+    slug: "",
     description:
       "Practical guidance for organizations planning, implementing or improving their technology infrastructure.",
     examples:
@@ -66,6 +73,7 @@ const services = [
   },
   {
     title: "Technology education and training",
+    slug: "",
     description:
       "Through RoarInsight Future Tech Academy, learners build practical digital skills and learn to create with technology.",
     examples:
@@ -147,10 +155,10 @@ export default function ServicesPage() {
         <div className="services-hero-inner">
           <div className="services-hero-copy">
             <p className="services-overline"><span /> TECHNOLOGY WITH PURPOSE</p>
-            <h1>Make technology <em>work for you.</em></h1>
+            <h1>Software, AI &amp; automation <em>for real work.</em></h1>
             <p className="services-hero-lede">
-              We turn real-world challenges into thoughtful software, useful AI,
-              connected workflows, and practical learning.
+              We build custom software, practical AI, connected workflows and data systems
+              around the real needs of Nigerian businesses and organizations.
             </p>
             <div className="services-hero-actions">
               <Link className="services-button-primary" href="/#configure">
@@ -237,10 +245,10 @@ export default function ServicesPage() {
                 </div>
                 <Link
                   className="services-card-link"
-                  href="/#configure"
+                  href={service.slug ? `/services/${service.slug}` : "/contact"}
                   aria-label={`Discuss ${service.title}`}
                 >
-                  Explore this capability <span aria-hidden="true">↗</span>
+                  {service.slug ? "View service details" : "Discuss this capability"} <span aria-hidden="true">↗</span>
                 </Link>
               </article>
             ))}

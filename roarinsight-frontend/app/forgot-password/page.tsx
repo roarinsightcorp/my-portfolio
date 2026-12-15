@@ -3,7 +3,6 @@ import { ForgotPasswordPage } from "@/components/auth-pages";
 
 export const metadata: Metadata = {
   title: "Reset password | RoarInsightCorp",
-  robots: { index: false, follow: false },
 };
 
 export default function Page() {

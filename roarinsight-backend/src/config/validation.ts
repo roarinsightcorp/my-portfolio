@@ -23,9 +23,24 @@ export const validationSchema = Joi.object({
 
   RESEND_API_KEY: Joi.string().allow('').optional(),
 
+  GEMINI_API_KEY: Joi.string().allow('').optional(),
+  GEMINI_USERPROJECT_NAME: Joi.string().allow('').optional(),
+  GEMINI_PROJECT_NAME: Joi.string().allow('').optional(),
+  GEMINI_PROJECT_ID: Joi.string().allow('').optional(),
+  GEMINI_MODEL: Joi.string().default('gemini-3.5-flash-lite'),
+  GEMINI_BUDGET_USD: Joi.number().positive().default(3),
+  GEMINI_MAX_OUTPUT_TOKENS: Joi.number().integer().min(1).max(2048).default(512),
+  GEMINI_MAX_REQUESTS_PER_MINUTE: Joi.number().integer().min(1).default(5),
+  GEMINI_MAX_REQUESTS_PER_DAY: Joi.number().integer().min(1).default(1000),
+  GEMINI_INPUT_USD_PER_MILLION_TOKENS: Joi.number().positive().default(0.3),
+  GEMINI_OUTPUT_USD_PER_MILLION_TOKENS: Joi.number().positive().default(2.5),
+
   EMAIL_FROM: Joi.string().allow('').optional(),
 
   PAYSTACK_SECRET_KEY: Joi.string().allow('').optional(),
+  PAYSTACK_TEST_SECRET_KEY: Joi.string().allow('').optional(),
+  PAYSTACK_LIVE_SECRET_KEY: Joi.string().allow('').optional(),
+  PAYSTACK_MODE: Joi.string().valid('TEST', 'LIVE').default('TEST'),
 
   FLUTTERWAVE_SECRET_KEY: Joi.string().allow('').optional(),
 

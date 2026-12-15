@@ -13,7 +13,6 @@ export async function generateMetadata({
   if (!course) {
     return {
       title: "Technology course",
-      robots: { index: false, follow: false },
     };
   }
 

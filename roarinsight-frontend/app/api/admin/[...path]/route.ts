@@ -124,6 +124,9 @@ function isAllowedRoute(method: string, route: string): boolean {
     "users",
     "users/rbac/roles",
     "users/rbac/permissions",
+    "support/management/billing",
+    "support/management/plans",
+    "support/management/credit-packages",
   ]);
   if (method === "GET") {
     return (
@@ -138,6 +141,8 @@ function isAllowedRoute(method: string, route: string): boolean {
       ) ||
       /^commerce\/payments\/[A-Za-z0-9_-]+\/verify-manual$/.test(route) ||
       route === "commerce/management/payment-providers" ||
+      route === "support/management/billing" ||
+      /^support\/management\/(credit-packages|plans)\/[A-Za-z0-9_-]+$/.test(route) ||
       /^commerce\/management\/coupons\/[A-Za-z0-9_-]+$/.test(route) ||
       /^users\/[A-Za-z0-9_-]+\/(status|roles)$/.test(route) ||
       /^users\/rbac\/roles\/[A-Za-z0-9_-]+\/permissions$/.test(route) ||
