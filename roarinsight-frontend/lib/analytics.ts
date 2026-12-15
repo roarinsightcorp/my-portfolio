@@ -12,6 +12,7 @@ const recordedViews = new Set<string>();
 
 const attributionKey = "ri_analytics_attribution";
 let inMemoryAttribution: Record<string, string> = {};
+let pendingFirstTouch: Record<string, string> | null = null;
 let fallbackSessionId = "";
 let lastTrackedPage = "";
 let analyticsConsent: "unknown" | "accepted" | "rejected" = "unknown";
@@ -33,15 +34,38 @@ function classifySource(url: URL | null): string {
   const host = url.hostname.toLowerCase().replace(/^www\./, "");
   const source = cleanCampaignValue(url.searchParams.get("utm_source"))?.toLowerCase() ?? "";
   const ref = `${source} ${host}`;
-  if (/instagram|l\.instagram/.test(ref)) return "instagram";
-  if (/facebook|fb\.com|fbclid/.test(ref)) return "facebook";
+  if (/instagram|(^|\W)ig(\W|$)|l\.instagram/.test(ref)) return "instagram";
+  if (/facebook|(^|\W)fb(\W|$)|fb\.com|fbclid|meta/.test(ref)) return "facebook";
   if (/(^|\W)x(\W|$)|twitter|t\.co/.test(ref)) return "x";
-  if (/tiktok/.test(ref)) return "tiktok";
-  if (/youtube|youtu\.be/.test(ref)) return "youtube";
-  if (/linkedin/.test(ref)) return "linkedin";
-  if (/google|bing|yahoo|duckduckgo|search/.test(ref)) return "organic_search";
+  if (/tiktok|(^|\W)tt(\W|$)|vm\.tiktok/.test(ref)) return "tiktok";
+  if (/youtube|youtu\.be|(^|\W)yt(\W|$)/.test(ref)) return "youtube";
+  if (/linkedin|(^|\W)li(\W|$)/.test(ref)) return "linkedin";
+  if (/google|bing|yahoo|duckduckgo|search/.test(ref) || url.searchParams.has("gclid")) return "organic_search";
   if (source) return source.replace(/[^a-z0-9_-]/g, "").slice(0, 60) || "campaign";
   return "referral";
+}
+
+// Capture the first page's attribution in memory before asking for consent. This
+// preserves campaign details through client-side navigation without writing
+// analytics identifiers to storage until the visitor opts in.
+export function primeAnalyticsAttribution() {
+  if (typeof window === "undefined" || pendingFirstTouch) return;
+  const params = new URLSearchParams(window.location.search);
+  const hasCampaign = ["utm_source", "utm_medium", "utm_campaign"].some((key) => params.has(key));
+  let referrer: URL | null = null;
+  try {
+    const parsed = new URL(document.referrer);
+    if (parsed.origin !== window.location.origin) referrer = parsed;
+  } catch { /* direct visit */ }
+  const landingPage = safeAnalyticsPath(window.location.pathname);
+  const landingUrl = new URL(`${window.location.origin}${window.location.pathname}${window.location.search}`);
+  pendingFirstTouch = {
+    source: hasCampaign ? classifySource(landingUrl) : referrer ? classifySource(referrer) : "direct",
+    medium: cleanCampaignValue(params.get("utm_medium")) ?? (referrer ? "referral" : "(none)"),
+    campaign: cleanCampaignValue(params.get("utm_campaign")) ?? "(not set)",
+    sourceDomain: referrer?.hostname ?? "",
+    landingPage,
+  };
 }
 
 function cleanCampaignValue(value: string | null, maxLength = 80) {
@@ -58,6 +82,7 @@ function safeAnalyticsPath(path: string) {
 }
 
 function currentAttribution() {
+  primeAnalyticsAttribution();
   const params = new URLSearchParams(window.location.search);
   const hasCampaign = ["utm_source", "utm_medium", "utm_campaign"].some((key) => params.has(key));
   let stored: Record<string, string> = {};
@@ -69,18 +94,23 @@ function currentAttribution() {
     if (parsed.origin !== window.location.origin) referrer = parsed;
   } catch { /* direct visit */ }
   const isFirstTouch = !stored.landingPage;
-  const source = isFirstTouch && hasCampaign
-    ? classifySource(new URL(`${window.location.origin}${window.location.pathname}${window.location.search}`))
-    : isFirstTouch && referrer ? classifySource(referrer) : (stored.source ?? "direct");
+  const firstTouch = pendingFirstTouch ?? (isFirstTouch ? {
+    source: hasCampaign ? classifySource(new URL(`${window.location.origin}${window.location.pathname}${window.location.search}`)) : referrer ? classifySource(referrer) : "direct",
+    medium: cleanCampaignValue(params.get("utm_medium")) ?? (referrer ? "referral" : "(none)"),
+    campaign: cleanCampaignValue(params.get("utm_campaign")) ?? "(not set)",
+    sourceDomain: referrer?.hostname ?? "",
+    landingPage: safeAnalyticsPath(window.location.pathname),
+  } : null);
   const attribution = {
     analyticsConsent: "accepted",
-    source,
-    medium: isFirstTouch ? cleanCampaignValue(params.get("utm_medium")) ?? (referrer ? "referral" : "(none)") : stored.medium ?? "(none)",
-    campaign: isFirstTouch ? cleanCampaignValue(params.get("utm_campaign")) ?? "(not set)" : stored.campaign ?? "(not set)",
-    sourceDomain: isFirstTouch ? referrer?.hostname ?? "" : stored.sourceDomain ?? "",
-    landingPage: safeAnalyticsPath(stored.landingPage ?? window.location.pathname),
+    source: isFirstTouch ? firstTouch?.source ?? "direct" : stored.source ?? "direct",
+    medium: isFirstTouch ? firstTouch?.medium ?? "(none)" : stored.medium ?? "(none)",
+    campaign: isFirstTouch ? firstTouch?.campaign ?? "(not set)" : stored.campaign ?? "(not set)",
+    sourceDomain: isFirstTouch ? firstTouch?.sourceDomain ?? "" : stored.sourceDomain ?? "",
+    landingPage: safeAnalyticsPath(stored.landingPage ?? firstTouch?.landingPage ?? window.location.pathname),
   };
   inMemoryAttribution = attribution;
+  if (isFirstTouch) pendingFirstTouch = { source: attribution.source, medium: attribution.medium, campaign: attribution.campaign, sourceDomain: attribution.sourceDomain, landingPage: attribution.landingPage };
   try { window.sessionStorage.setItem(attributionKey, JSON.stringify(attribution)); } catch { /* tracking works without storage */ }
   return attribution;
 }

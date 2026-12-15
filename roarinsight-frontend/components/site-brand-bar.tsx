@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { getAnalyticsConsent, resetAnalyticsConsent, setAnalyticsConsent, shouldTrackPublicPath, trackAnalyticsAction, trackPageView } from "@/lib/analytics";
+import { getAnalyticsConsent, primeAnalyticsAttribution, resetAnalyticsConsent, setAnalyticsConsent, shouldTrackPublicPath, trackAnalyticsAction, trackPageView } from "@/lib/analytics";
 
 type ClarityFn = ((...args: unknown[]) => void) & { q?: unknown[][] };
 type ClarityWindow = Window & { clarity?: ClarityFn };
@@ -14,6 +14,7 @@ export function SiteBrandBar() {
   const [consent, setConsent] = useState<"unknown" | "accepted" | "rejected">("unknown");
 
   useEffect(() => {
+    primeAnalyticsAttribution();
     if (pathname) trackPageView(pathname);
   }, [pathname]);
 
