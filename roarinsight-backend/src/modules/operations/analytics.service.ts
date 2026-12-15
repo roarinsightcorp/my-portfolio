@@ -221,7 +221,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     const daily = new Map<string, TrafficRow>();
     const actions = new Map<string, TrafficRow>();
     const conversionsBySource = new Map<string, { leads: number; quotes: number; quoteAcceptances: number; enrollments: number; payments: number; revenueNgn: number; revenueUsd: number; sessions: Set<string> }>();
-    const journeyBySession = new Map<string, { productView: boolean; cart: boolean; shopCheckout: boolean; shopPayment: boolean; courseView: boolean; courseCheckout: boolean; courseEnrolled: boolean; coursePayment: boolean; lead: boolean; quote: boolean; quoteAccepted: boolean }>();
+    const journeyBySession = new Map<string, { productView: boolean; cart: boolean; shopCheckout: boolean; shopPayment: boolean; courseView: boolean; courseCheckout: boolean; courseEnrolled: boolean; coursePayment: boolean; invoiceView: boolean; invoiceCheckout: boolean; invoicePayment: boolean; lead: boolean; quote: boolean; quoteAccepted: boolean }>();
     const sessions = new Set<string>();
     const add = (map: Map<string, TrafficRow>, key: string, sessionId?: string | null) => {
       const row = map.get(key) ?? { visits: 0, sessions: new Set<string>() };
@@ -235,7 +235,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       if (metadata.analyticsConsent !== 'accepted') continue;
       const value = (key: string, fallback: string) => typeof metadata[key] === 'string' ? metadata[key] as string : fallback;
       const session = event.sessionId ?? undefined;
-      const journey = session ? journeyBySession.get(session) ?? { productView: false, cart: false, shopCheckout: false, shopPayment: false, courseView: false, courseCheckout: false, courseEnrolled: false, coursePayment: false, lead: false, quote: false, quoteAccepted: false } : null;
+      const journey = session ? journeyBySession.get(session) ?? { productView: false, cart: false, shopCheckout: false, shopPayment: false, courseView: false, courseCheckout: false, courseEnrolled: false, coursePayment: false, invoiceView: false, invoiceCheckout: false, invoicePayment: false, lead: false, quote: false, quoteAccepted: false } : null;
       if (journey && session) journeyBySession.set(session, journey);
       if (event.eventType !== 'PAGE_VIEW') {
         add(actions, event.eventType, session);
@@ -260,10 +260,12 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
           if (event.eventType === 'CART_ITEM_ADDED') journey.cart = true;
           if (event.eventType === 'CHECKOUT_STARTED' && metadata.productType === 'shop') journey.shopCheckout = true;
           if (event.eventType === 'CHECKOUT_STARTED' && metadata.productType === 'course') journey.courseCheckout = true;
+          if (event.eventType === 'CHECKOUT_STARTED' && metadata.productType === 'invoice') journey.invoiceCheckout = true;
           if (event.eventType === 'COURSE_ENROLLED') journey.courseEnrolled = true;
           if (event.eventType === 'PAYMENT_COMPLETED') {
             if (journey.shopCheckout) journey.shopPayment = true;
             if (journey.courseCheckout) journey.coursePayment = true;
+            if (journey.invoiceCheckout) journey.invoicePayment = true;
           }
           if (event.eventType === 'LEAD_SUBMITTED') journey.lead = true;
           if (event.eventType === 'QUOTE_SUBMITTED') journey.quote = true;
@@ -273,6 +275,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       }
       if (journey && (event.path?.startsWith('/products/') || event.path === '/shop')) journey.productView = true;
       if (journey && event.path?.startsWith('/academy/')) journey.courseView = true;
+      if (journey && event.path?.startsWith('/pay/')) journey.invoiceView = true;
       if (session) sessions.add(session);
       add(sources, value('source', 'unknown'), session);
       const referrerDomain = value('sourceDomain', '');
@@ -313,6 +316,11 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
           { name: 'Course views', visitors: [...journeyBySession.values()].filter((row) => row.courseView).length },
           { name: 'Checkout or enrollment', visitors: [...journeyBySession.values()].filter((row) => row.courseView && (row.courseCheckout || row.courseEnrolled)).length },
           { name: 'Paid checkout completed', visitors: [...journeyBySession.values()].filter((row) => row.courseView && row.courseCheckout && row.coursePayment).length },
+        ] },
+        { name: 'Invoice payment', steps: [
+          { name: 'Payment link views', visitors: [...journeyBySession.values()].filter((row) => row.invoiceView).length },
+          { name: 'Checkout started', visitors: [...journeyBySession.values()].filter((row) => row.invoiceView && row.invoiceCheckout).length },
+          { name: 'Payment completed', visitors: [...journeyBySession.values()].filter((row) => row.invoiceView && row.invoiceCheckout && row.invoicePayment).length },
         ] },
         { name: 'Service inquiry', steps: [
           { name: 'Inquiry or quote request', visitors: [...journeyBySession.values()].filter((row) => row.lead || row.quote).length },

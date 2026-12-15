@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiRequest, Currency, formatPrice } from "@/lib/api";
+import { trackAnalyticsAction } from "@/lib/analytics";
 
 type InvoicePaymentView = {
   invoiceNumber: string;
@@ -27,6 +28,8 @@ type InvoicePaymentView = {
 type PaymentResult = {
   reference: string;
   status: string;
+  amount: number;
+  currency: Currency;
 };
 
 function invoiceItems(value: unknown): { title?: string; quantity?: number; unitPrice?: number }[] {
@@ -60,6 +63,7 @@ export function PaymentCheckout({ token }: { token: string }) {
             { method: "POST" },
           );
           if (result.status === "SUCCESS" && active) {
+            trackAnalyticsAction("PAYMENT_COMPLETED", { amount: result.amount, currency: result.currency });
             setMessage("Payment confirmed. Thank you.");
           }
         } catch (verificationError) {
@@ -155,6 +159,7 @@ export function PaymentCheckout({ token }: { token: string }) {
       if (!result.authorizationUrl) {
         throw new Error("The payment provider did not return a checkout link.");
       }
+      trackAnalyticsAction("CHECKOUT_STARTED", { productType: "invoice", currency: invoice.currency, amount });
       window.location.assign(result.authorizationUrl);
     } catch (paymentError) {
       setError(
