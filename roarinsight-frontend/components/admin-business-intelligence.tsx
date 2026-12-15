@@ -41,6 +41,13 @@ type CatalogAnalytics = {
   trackingNote: string;
 };
 
+type TrafficRow = { name: string; visits: number; visitors: number };
+type TrafficAnalytics = {
+  windowDays: number; generatedAt: string; pageViews: number; uniqueVisitors: number;
+  sources: TrafficRow[]; mediums: TrafficRow[]; campaigns: TrafficRow[];
+  landingPages: TrafficRow[]; pages: TrafficRow[]; daily: TrafficRow[]; trackingNote: string;
+};
+
 function money(value: number, currency: "NGN" | "USD") {
   return new Intl.NumberFormat(currency === "NGN" ? "en-NG" : "en-US", {
     style: "currency",
@@ -64,6 +71,8 @@ export function AdminBusinessIntelligence() {
   const [data, setData] = useState<CatalogAnalytics | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [traffic, setTraffic] = useState<TrafficAnalytics | null>(null);
+  const [days, setDays] = useState(30);
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -81,9 +90,19 @@ export function AdminBusinessIntelligence() {
     }
   }, []);
 
+  const loadTraffic = useCallback(async (range = days) => {
+    try {
+      setTraffic(await adminRequest<TrafficAnalytics>(`operations/analytics/traffic?days=${range}`));
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Visitor traffic could not be loaded.");
+    }
+  }, [days]);
+
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => { void loadTraffic(days); }, [loadTraffic, days]);
 
   const offerings = data?.offerings ?? [];
   const totalViews = offerings.reduce((sum, item) => sum + item.views, 0);
@@ -94,6 +113,41 @@ export function AdminBusinessIntelligence() {
 
   return (
     <div className="admin-view intelligence-view">
+      <div className="catalog-toolbar">
+        <div>
+          <h2>Visitor acquisition</h2>
+          <p>First party traffic attribution across social, search, campaigns, referrals, and direct visits.</p>
+        </div>
+        <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13 }}>Reporting window
+          <select style={{ border: "1px solid #d8dee8", borderRadius: 8, background: "#fff", color: "#152238", padding: "9px 12px", font: "inherit" }} value={days} onChange={(event) => setDays(Number(event.target.value))}>
+            <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
+          </select>
+        </label>
+      </div>
+      {traffic && <>
+        <div className="admin-metrics">
+          <Metric label="Page views" value={traffic.pageViews} detail={`Last ${traffic.windowDays} days`} />
+          <Metric label="Unique visitors" value={traffic.uniqueVisitors} detail="Browser sessions" />
+          <Metric label="Top source" value={traffic.sources[0]?.name ?? "—"} detail={`${traffic.sources[0]?.visits ?? 0} page views`} />
+          <Metric label="Top campaign" value={traffic.campaigns.find((row) => row.name !== "(not set)")?.name ?? "—"} detail="UTM campaign" />
+          <Metric label="Landing pages" value={traffic.landingPages.length} detail="Distinct entry pages" />
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 380px), 1fr))", gap: 16 }}>
+          <TrafficTable title="Traffic sources" rows={traffic.sources} />
+          <TrafficTable title="Marketing channels" rows={traffic.mediums} />
+          <TrafficTable title="Campaigns" rows={traffic.campaigns} />
+          <TrafficTable title="Landing pages" rows={traffic.landingPages} />
+        </div>
+        <section className="intelligence-panel">
+          <div className="admin-section-heading"><h2>Daily visitor trend</h2><span>Page views by day</span></div>
+          <div role="img" aria-label="Daily page views bar chart" style={{ height: 150, display: "flex", alignItems: "end", gap: 4, borderBottom: "1px solid #dce3ed", padding: "12px 4px 0" }}>
+            {traffic.daily.map((day) => <div key={day.name} title={`${day.name}: ${day.visits} views`} style={{ height: "100%", flex: 1, minWidth: 2, display: "flex", alignItems: "end" }}>
+              <span style={{ width: "100%", minHeight: 3, borderRadius: "4px 4px 0 0", background: "linear-gradient(180deg, #6c8cff, #4059c7)", height: `${Math.max(4, (day.visits / Math.max(1, ...traffic.daily.map((item) => item.visits))) * 100)}%` }} />
+            </div>)}
+          </div>
+        </section>
+        <p className="admin-footnote">{traffic.trackingNote}</p>
+      </>}
       <div className="catalog-toolbar">
         <div>
           <h2>Catalog business intelligence</h2>
@@ -207,6 +261,15 @@ export function AdminBusinessIntelligence() {
       )}
     </div>
   );
+}
+
+function TrafficTable({ title, rows }: { title: string; rows: TrafficRow[] }) {
+  return <section className="intelligence-panel">
+    <div className="admin-section-heading"><h2>{title}</h2><span>{rows.length} tracked</span></div>
+    {rows.length ? <div className="intelligence-table-wrap"><table className="intelligence-table"><thead><tr><th>Name</th><th>Views</th><th>Visitors</th></tr></thead>
+      <tbody>{rows.slice(0, 10).map((row) => <tr key={row.name}><td>{row.name}</td><td>{row.visits}</td><td>{row.visitors}</td></tr>)}</tbody></table></div>
+      : <div className="admin-empty">No attributed traffic yet.</div>}
+  </section>;
 }
 
 function Metric({

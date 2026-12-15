@@ -91,6 +91,7 @@ function isAllowedRoute(method: string, route: string): boolean {
     "auth/me",
     "operations/analytics/summary",
     "operations/analytics/catalog",
+    "operations/analytics/traffic",
     "operations/audit-logs",
     "commerce/quotes",
     "inquiries",

@@ -10,6 +10,66 @@ type CatalogEntityType =
 
 const recordedViews = new Set<string>();
 
+const attributionKey = "ri_analytics_attribution";
+let inMemoryAttribution: Record<string, string> = {};
+let lastTrackedPage = "";
+
+function classifySource(url: URL | null): string {
+  if (!url) return "direct";
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
+  const source = (url.searchParams.get("utm_source") ?? "").toLowerCase();
+  const ref = `${source} ${host}`;
+  if (/instagram|l\.instagram/.test(ref)) return "instagram";
+  if (/facebook|fb\.com|fbclid/.test(ref)) return "facebook";
+  if (/(^|\W)x(\W|$)|twitter|t\.co/.test(ref)) return "x";
+  if (/tiktok/.test(ref)) return "tiktok";
+  if (/youtube|youtu\.be/.test(ref)) return "youtube";
+  if (/linkedin/.test(ref)) return "linkedin";
+  if (/google|bing|yahoo|duckduckgo|search/.test(ref)) return "organic_search";
+  if (source) return source.replace(/[^a-z0-9_-]/g, "").slice(0, 60) || "campaign";
+  return "referral";
+}
+
+function currentAttribution() {
+  const params = new URLSearchParams(window.location.search);
+  const hasCampaign = ["utm_source", "utm_medium", "utm_campaign"].some((key) => params.has(key));
+  let stored: Record<string, string> = {};
+  try { stored = JSON.parse(window.sessionStorage.getItem(attributionKey) ?? "{}"); } catch { /* ignore invalid storage */ }
+  if (!stored.landingPage) stored = inMemoryAttribution;
+  let referrer: URL | null = null;
+  try {
+    const parsed = new URL(document.referrer);
+    if (parsed.origin !== window.location.origin) referrer = parsed;
+  } catch { /* direct visit */ }
+  const isFirstTouch = !stored.landingPage;
+  const source = isFirstTouch && hasCampaign
+    ? classifySource(new URL(`${window.location.origin}${window.location.pathname}${window.location.search}`))
+    : isFirstTouch && referrer ? classifySource(referrer) : (stored.source ?? "direct");
+  const attribution = {
+    source,
+    medium: isFirstTouch ? params.get("utm_medium") ?? (referrer ? "referral" : "(none)") : stored.medium ?? "(none)",
+    campaign: isFirstTouch ? params.get("utm_campaign") ?? "(not set)" : stored.campaign ?? "(not set)",
+    sourceDomain: isFirstTouch ? referrer?.hostname ?? "" : stored.sourceDomain ?? "",
+    landingPage: stored.landingPage ?? window.location.pathname,
+  };
+  inMemoryAttribution = attribution;
+  try { window.sessionStorage.setItem(attributionKey, JSON.stringify(attribution)); } catch { /* tracking works without storage */ }
+  return attribution;
+}
+
+export function trackPageView(path: string) {
+  if (typeof window === "undefined" || path.startsWith("/admin") || path.startsWith("/api")) return;
+  if (lastTrackedPage === path) return;
+  lastTrackedPage = path;
+  const attribution = currentAttribution();
+  void fetch(`${API_BASE}/operations/analytics/events`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ eventType: "PAGE_VIEW", sessionId: visitorSessionId(), path, metadata: attribution }),
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
 function visitorSessionId(): string {
   try {
     const stored = window.sessionStorage.getItem("ri_analytics_session");

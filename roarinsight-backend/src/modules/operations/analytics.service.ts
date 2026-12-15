@@ -159,6 +159,53 @@ export class AnalyticsService {
     };
   }
 
+  async getTrafficBusinessIntelligence(days = 30) {
+    const windowDays = [7, 30, 90].includes(days) ? days : 30;
+    const windowStart = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
+    const events = await this.prisma.analyticsEvent.findMany({
+      where: { eventType: 'PAGE_VIEW', createdAt: { gte: windowStart } },
+      select: { sessionId: true, path: true, metadata: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    type TrafficRow = { visits: number; sessions: Set<string> };
+    const sources = new Map<string, TrafficRow>();
+    const mediums = new Map<string, TrafficRow>();
+    const campaigns = new Map<string, TrafficRow>();
+    const landingPages = new Map<string, TrafficRow>();
+    const pages = new Map<string, TrafficRow>();
+    const daily = new Map<string, TrafficRow>();
+    const sessions = new Set<string>();
+    const add = (map: Map<string, TrafficRow>, key: string, sessionId?: string | null) => {
+      const row = map.get(key) ?? { visits: 0, sessions: new Set<string>() };
+      row.visits += 1;
+      if (sessionId) row.sessions.add(sessionId);
+      map.set(key, row);
+    };
+    for (const event of events) {
+      const metadata = event.metadata && typeof event.metadata === 'object' && !Array.isArray(event.metadata)
+        ? event.metadata as Record<string, unknown> : {};
+      const value = (key: string, fallback: string) => typeof metadata[key] === 'string' ? metadata[key] as string : fallback;
+      const session = event.sessionId ?? undefined;
+      if (session) sessions.add(session);
+      add(sources, value('source', 'unknown'), session);
+      add(mediums, value('medium', '(none)'), session);
+      add(campaigns, value('campaign', '(not set)'), session);
+      add(landingPages, value('landingPage', event.path ?? '/'), session);
+      add(pages, event.path ?? '/', session);
+      add(daily, event.createdAt.toISOString().slice(0, 10), session);
+    }
+    const rows = (map: Map<string, TrafficRow>) => [...map.entries()]
+      .map(([name, row]) => ({ name, visits: row.visits, visitors: row.sessions.size }))
+      .sort((a, b) => b.visits - a.visits);
+    return {
+      windowDays, generatedAt: new Date().toISOString(), pageViews: events.length,
+      uniqueVisitors: sessions.size, sources: rows(sources), mediums: rows(mediums),
+      campaigns: rows(campaigns).slice(0, 20), landingPages: rows(landingPages).slice(0, 20),
+      pages: rows(pages).slice(0, 20), daily: rows(daily).sort((a, b) => a.name.localeCompare(b.name)),
+      trackingNote: 'Traffic is measured from first-party page views. Source attribution uses campaign parameters or the initial external referrer and is retained for the browser session. Visitors who block JavaScript or storage may be undercounted.',
+    };
+  }
+
   async getCatalogBusinessIntelligence() {
     const windowDays = 30;
     const now = new Date();

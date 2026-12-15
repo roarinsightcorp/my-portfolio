@@ -96,6 +96,15 @@ export class OperationsController {
     return this.analyticsService.getCatalogBusinessIntelligence();
   }
 
+  @ApiBearerAuth()
+  @Permissions('analytics.dashboard.view')
+  @Get('analytics/traffic')
+  @ApiOperation({ summary: 'Get attributed visitor traffic and campaign performance' })
+  trafficAnalytics(@Query('days') days?: string) {
+    const parsed = Number(days);
+    return this.analyticsService.getTrafficBusinessIntelligence(parsed);
+  }
+
   @Public()
   @Post('analytics/events')
   @ApiOperation({ summary: 'Track a frontend or platform analytics event' })
